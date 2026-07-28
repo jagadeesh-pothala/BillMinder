@@ -1780,7 +1780,7 @@ function extractBillData(file) {
         return;
       }
       
-      
+      const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
       const base64Data = previewDataUrl.split(',')[1];
       const promptText = `
         Extract bill details from this image.
