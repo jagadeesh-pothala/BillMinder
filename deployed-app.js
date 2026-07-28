@@ -1139,7 +1139,7 @@ function processFile(file) {
       if (ocrLabel) ocrLabel.textContent = "Extracting via Gemini Flash AI...";
       if (ocrFill) ocrFill.style.width = "50%";
       
-       // Replace with actual API key
+      const GEMINI_API_KEY = process.env.GEMINI_API_KEY;// Replace with actual API key
       
       const promptText = `
         Extract bill details from this image.
