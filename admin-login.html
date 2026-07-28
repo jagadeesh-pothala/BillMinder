@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Login - BillMinder SaaS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="admin.css">
+  <style>
+    /* Admin Login Specific Styles */
+    body {
+      margin: 0;
+      padding: 0;
+      overflow: hidden; /* Prevent scrolling on split layout */
+      background-color: var(--admin-bg);
+    }
+    .split-layout {
+      display: flex;
+      height: 100vh;
+      width: 100vw;
+    }
+    
+    /* Left Panel: Branding & KPI Animation */
+    .left-panel {
+      flex: 1;
+      background: linear-gradient(145deg, #0A0A0A 0%, #1a1a2e 50%, #0d0d1a 100%);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 4rem;
+      overflow: hidden;
+      color: #fff;
+    }
+    
+    /* Subtle glowing orb in background */
+    .left-panel::before {
+      content: '';
+      position: absolute;
+      top: -10%;
+      left: -10%;
+      width: 60%;
+      height: 60%;
+      background: radial-gradient(circle, rgba(99, 91, 255, 0.15) 0%, transparent 70%);
+      border-radius: 50%;
+      z-index: 0;
+    }
+    .left-panel::after {
+      content: '';
+      position: absolute;
+      bottom: -20%;
+      right: -10%;
+      width: 80%;
+      height: 80%;
+      background: radial-gradient(circle, rgba(0, 212, 255, 0.1) 0%, transparent 70%);
+      border-radius: 50%;
+      z-index: 0;
+    }
+
+    .brand-header {
+      position: absolute;
+      top: 2rem;
+      left: 4rem;
+      font-size: 1.5rem;
+      font-weight: 800;
+      z-index: 2;
+      letter-spacing: -0.5px;
+    }
+    .brand-header .highlight {
+      color: var(--admin-primary);
+    }
+
+    .hero-content {
+      position: relative;
+      z-index: 2;
+      max-width: 500px;
+    }
+    .hero-content h1 {
+      font-size: 3.5rem;
+      font-weight: 800;
+      line-height: 1.1;
+      margin-bottom: 1.5rem;
+      background: linear-gradient(to right, #ffffff, #a1a1aa);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      letter-spacing: -1px;
+    }
+    .hero-content p {
+      font-size: 1.15rem;
+      color: var(--admin-text-muted);
+      line-height: 1.6;
+      margin-bottom: 3rem;
+    }
+
+    /* Floating KPI Cards */
+    .floating-kpis {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.5rem;
+      position: relative;
+      z-index: 2;
+    }
+    .floating-card {
+      background: rgba(255, 255, 255, 0.03);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      border-radius: 16px;
+      padding: 1.5rem;
+      transform: translateY(0);
+      animation: float 6s ease-in-out infinite;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+    }
+    .floating-card:nth-child(2) { animation-delay: 1.5s; }
+    .floating-card:nth-child(3) { animation-delay: 3s; }
+    .floating-card:nth-child(4) { animation-delay: 4.5s; }
+    
+    @keyframes float {
+      0% { transform: translateY(0px); }
+      50% { transform: translateY(-10px); box-shadow: 0 15px 35px rgba(99, 91, 255, 0.1); }
+      100% { transform: translateY(0px); }
+    }
+
+    .f-card-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      background: rgba(99, 91, 255, 0.1);
+      color: var(--admin-primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 1rem;
+      font-size: 1.1rem;
+    }
+    .f-card-title {
+      font-size: 0.85rem;
+      color: var(--admin-text-muted);
+      font-weight: 500;
+      margin-bottom: 0.25rem;
+    }
+    .f-card-value {
+      font-size: 1.8rem;
+      font-weight: 700;
+    }
+
+    /* Right Panel: Login Form */
+    .right-panel {
+      flex: 0.8;
+      background: var(--admin-card);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem;
+      border-left: 1px solid rgba(255,255,255,0.05);
+    }
+
+    .login-container {
+      width: 100%;
+      max-width: 420px;
+      background: rgba(255, 255, 255, 0.02);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      border-radius: 24px;
+      padding: 3rem 2.5rem;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255,255,255,0.05);
+      position: relative;
+    }
+
+    .login-container h2 {
+      font-size: 1.8rem;
+      font-weight: 700;
+      margin-bottom: 0.5rem;
+      color: var(--admin-text);
+      letter-spacing: -0.5px;
+    }
+
+    .login-container .subtitle {
+      color: var(--admin-text-muted);
+      font-size: 0.95rem;
+      margin-bottom: 2.5rem;
+    }
+
+    .password-wrapper {
+      position: relative;
+    }
+    .toggle-password {
+      position: absolute;
+      right: 1rem;
+      top: 50%;
+      transform: translateY(-50%);
+      background: none;
+      border: none;
+      color: var(--admin-text-muted);
+      cursor: pointer;
+      font-size: 1.1rem;
+      transition: color 0.2s;
+    }
+    .toggle-password:hover {
+      color: var(--admin-text);
+    }
+    .form-control {
+      background: rgba(0,0,0,0.2) !important;
+      border: 1px solid rgba(255,255,255,0.1) !important;
+      padding: 0.8rem 1rem !important;
+      border-radius: 8px !important;
+      transition: all 0.2s ease !important;
+    }
+    .form-control:focus {
+      background: rgba(0,0,0,0.4) !important;
+      border-color: var(--admin-primary) !important;
+      box-shadow: 0 0 0 3px rgba(99, 91, 255, 0.15) !important;
+    }
+    .btn-login {
+      width: 100%;
+      padding: 0.8rem;
+      font-size: 1rem;
+      font-weight: 600;
+      border-radius: 8px;
+      margin-top: 1rem;
+      background: linear-gradient(135deg, var(--admin-primary), var(--admin-primary-hover));
+      color: white;
+      border: none;
+      cursor: pointer;
+      transition: transform 0.2s, box-shadow 0.2s;
+      box-shadow: 0 4px 15px rgba(99, 91, 255, 0.3);
+    }
+    .btn-login:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 20px rgba(99, 91, 255, 0.4);
+    }
+    .back-link {
+      display: block;
+      text-align: center;
+      margin-top: 2rem;
+      color: var(--admin-text-muted);
+      text-decoration: none;
+      font-size: 0.9rem;
+      transition: color 0.2s;
+    }
+    .back-link:hover {
+      color: var(--admin-text);
+    }
+    
+    .security-badge {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.8rem;
+      color: var(--admin-text-muted);
+      background: rgba(255,255,255,0.03);
+      padding: 0.5rem 1rem;
+      border-radius: 6px;
+      margin-bottom: 2rem;
+      border: 1px solid rgba(255,255,255,0.02);
+    }
+
+    /* Responsive */
+    @media (max-width: 1024px) {
+      .split-layout { flex-direction: column; overflow-y: auto; }
+      .left-panel { flex: none; padding: 3rem 2rem; min-height: 50vh; }
+      .brand-header { top: 1.5rem; left: 2rem; }
+      .right-panel { flex: none; padding: 3rem 1.5rem; border-left: none; border-top: 1px solid rgba(255,255,255,0.05); min-height: 50vh; }
+      body { overflow: auto; }
+    }
+    @media (max-width: 640px) {
+      .hero-content h1 { font-size: 2.5rem; }
+      .floating-kpis { grid-template-columns: 1fr; gap: 1rem; }
+      .login-container { padding: 2.5rem 1.5rem; }
+    }
+  </style>
+</head>
+<body>
+  
+  <div class="split-layout">
+    
+    <!-- LEFT PANEL: MARKETING & KPIS -->
+    <div class="left-panel">
+      <div class="brand-header">
+        BillMinder <span class="highlight">Admin</span>
+      </div>
+      
+      <div class="hero-content">
+        <h1>Manage Your SaaS Business</h1>
+        <p>Monitor users, subscriptions, reminders, revenue, and platform health in real-time with enterprise-grade analytics.</p>
+        
+        <div class="floating-kpis">
+          <div class="floating-card">
+            <div class="f-card-icon" style="color: #635BFF; background: rgba(99,91,255,0.1)">👥</div>
+            <div class="f-card-title">Total Users</div>
+            <div class="f-card-value">124,502</div>
+          </div>
+          <div class="floating-card">
+            <div class="f-card-icon" style="color: #00D924; background: rgba(0,217,36,0.1)">💰</div>
+            <div class="f-card-title">Monthly Revenue</div>
+            <div class="f-card-value">$842.5k</div>
+          </div>
+          <div class="floating-card">
+            <div class="f-card-icon" style="color: #00D4FF; background: rgba(0,212,255,0.1)">⚡</div>
+            <div class="f-card-title">Reminder Success Rate</div>
+            <div class="f-card-value">99.8%</div>
+          </div>
+          <div class="floating-card">
+            <div class="f-card-icon" style="color: #FFB300; background: rgba(255,179,0,0.1)">⭐</div>
+            <div class="f-card-title">Active Subscriptions</div>
+            <div class="f-card-value">84,205</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    
+    <!-- RIGHT PANEL: LOGIN FORM -->
+    <div class="right-panel">
+      <div class="login-container">
+        <h2>Welcome Back</h2>
+        <p class="subtitle">Enter your admin credentials to continue</p>
+        
+        <div class="security-badge">
+          <span>🔒</span> Enterprise Secure Environment
+        </div>
+        
+        <div id="adminLoginAlert" class="admin-alert"></div>
+        
+        <form id="adminLoginForm">
+          <div class="form-group">
+            <label class="form-label" for="email">Work Email</label>
+            <input type="email" id="email" class="form-control" required placeholder="admin@billminder.com">
+          </div>
+          
+          <div class="form-group">
+            <label class="form-label" for="password">Password</label>
+            <div class="password-wrapper">
+              <input type="password" id="password" class="form-control" required placeholder="••••••••" style="padding-right: 2.5rem !important;">
+              <button type="button" class="toggle-password" id="togglePasswordBtn" title="Show/Hide Password">👁️</button>
+            </div>
+          </div>
+          
+          <button type="submit" class="btn-login" id="loginBtn">
+            Sign In to Console
+          </button>
+          
+          <div style="display: flex; align-items: center; text-align: center; margin: 1.5rem 0; color: var(--admin-text-muted); font-size: 0.85rem;">
+            <div style="flex: 1; height: 1px; background: rgba(255,255,255,0.1);"></div>
+            <span style="padding: 0 1rem; font-weight: 500; letter-spacing: 0.5px;">OR</span>
+            <div style="flex: 1; height: 1px; background: rgba(255,255,255,0.1);"></div>
+          </div>
+          
+          <button type="button" class="btn-login" id="googleLoginBtn" style="background: rgba(255,255,255,0.05); color: var(--admin-text); border: 1px solid rgba(255,255,255,0.1); box-shadow: 0 4px 15px rgba(0,0,0,0.1); display: flex; align-items: center; justify-content: center; gap: 0.75rem;">
+            <svg viewBox="0 0 24 24" width="20" height="20" xmlns="http://www.w3.org/2000/svg"><path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/><path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/><path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/><path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/></svg>
+            Continue with Google
+          </button>
+        </form>
+        
+        <a href="login.html" class="back-link">← Return to User Portal</a>
+      </div>
+    </div>
+    
+  </div>
+
+  <!-- Inline Script for Password Toggle -->
+  <script>
+    const toggleBtn = document.getElementById('togglePasswordBtn');
+    const passwordInput = document.getElementById('password');
+    
+    if (toggleBtn && passwordInput) {
+      toggleBtn.addEventListener('click', () => {
+        if (passwordInput.type === 'password') {
+          passwordInput.type = 'text';
+          toggleBtn.textContent = '🙈';
+        } else {
+          passwordInput.type = 'password';
+          toggleBtn.textContent = '👁️';
+        }
+      });
+    }
+  </script>
+
+  <!-- Firebase authentication & Admin Dashboard logic -->
+  <script type="module" src="admin.js"></script>
+</body>
+</html>

@@ -1,0 +1,102 @@
+{
+  "user_growth": [
+    {
+      "month": "Jul 2025",
+      "total_users": 19
+    },
+    {
+      "month": "Aug 2025",
+      "total_users": 26
+    },
+    {
+      "month": "Sep 2025",
+      "total_users": 33
+    },
+    {
+      "month": "Oct 2025",
+      "total_users": 42
+    },
+    {
+      "month": "Nov 2025",
+      "total_users": 53
+    },
+    {
+      "month": "Dec 2025",
+      "total_users": 63
+    },
+    {
+      "month": "Jan 2026",
+      "total_users": 68
+    },
+    {
+      "month": "Feb 2026",
+      "total_users": 80
+    },
+    {
+      "month": "Mar 2026",
+      "total_users": 90
+    },
+    {
+      "month": "Apr 2026",
+      "total_users": 100
+    },
+    {
+      "month": "May 2026",
+      "total_users": 105
+    },
+    {
+      "month": "Jun 2026",
+      "total_users": 112
+    }
+  ],
+  "revenue": [
+    {
+      "month": "Jul 2025",
+      "mrr": 161
+    },
+    {
+      "month": "Aug 2025",
+      "mrr": 285
+    },
+    {
+      "month": "Sep 2025",
+      "mrr": 427
+    },
+    {
+      "month": "Oct 2025",
+      "mrr": 575
+    },
+    {
+      "month": "Nov 2025",
+      "mrr": 629
+    },
+    {
+      "month": "Dec 2025",
+      "mrr": 764
+    },
+    {
+      "month": "Jan 2026",
+      "mrr": 886
+    },
+    {
+      "month": "Feb 2026",
+      "mrr": 972
+    },
+    {
+      "month": "Mar 2026",
+      "mrr": 1053
+    },
+    {
+      "month": "Apr 2026",
+      "mrr": 1129
+    },
+    {
+      "month": "May 2026",
+      "mrr": 1255
+    },
+    {
+      "month": "Jun 2026",
+      "mrr": 1349
+    }
+  ]
+}

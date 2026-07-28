@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Repair Demo Data</title>
+  <link rel="stylesheet" href="admin.css">
+  <style>
+    body { font-family: 'Inter', sans-serif; background: #0B1220; color: #F9FAFB; padding: 2rem; display: none; }
+    .container { max-width: 800px; margin: 0 auto; background: #111827; border-radius: 12px; padding: 2rem; border: 1px solid rgba(255,255,255,0.05); }
+    pre { background: #000; padding: 1rem; border-radius: 8px; overflow-x: auto; font-size: 0.9rem; color: #10B981; min-height: 200px; white-space: pre-wrap; }
+    .error-log { color: #EF4444; }
+  </style>
+</head>
+<body>
+  
+  <div class="container bg-glass mb-4">
+    <h3 class="gradient-text" style="margin-top:0;">Admin Diagnostics</h3>
+    <table class="admin-table">
+      <tr><td>Current User UID:</td><td id="diagUid">Loading...</td></tr>
+      <tr><td>Current Email:</td><td id="diagEmail">Loading...</td></tr>
+      <tr><td>Current isAdmin Value:</td><td id="diagIsAdmin">Loading...</td></tr>
+      <tr><td>Firestore Access Status:</td><td id="diagStatus">Loading...</td></tr>
+    </table>
+  </div>
+  
+  <div class="container bg-glass">
+    <h2 class="gradient-text mb-4">Repair Demo Data Seed</h2>
+    <p class="text-muted mb-4">This tool will find existing demo users, update their Firestore profiles, and regenerate realistic demo bills. It requires Administrator access.</p>
+    
+    <button id="repairBtn" class="btn btn-primary mb-4" style="width: auto;">
+      <span>🔧</span> Repair Existing Demo Data
+    </button>
+    
+    <div id="logsContainer" style="display:none;">
+      <h3>Process Logs</h3>
+      <pre id="logs">Waiting to start...</pre>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
+    import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+    import { getFirestore, doc, setDoc, getDoc, collection, addDoc, getDocs, Timestamp, writeBatch } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+    import { auth, db } from './firebase-config.js';
+
+    onAuthStateChanged(auth, async (user) => {
+      if (user) {
+        document.getElementById('diagUid').textContent = user.uid;
+        document.getElementById('diagEmail').textContent = user.email;
+        try {
+          const userDoc = await getDoc(doc(db, 'users', user.uid));
+          if (userDoc.exists()) {
+            const adminVal = userDoc.data().isAdmin;
+            document.getElementById('diagIsAdmin').textContent = adminVal === true ? 'true' : String(adminVal);
+            if (adminVal === true) {
+              document.getElementById('diagStatus').textContent = '✅ Access Granted';
+              document.body.style.display = 'block'; // Reveal page
+            } else {
+              document.getElementById('diagStatus').textContent = '❌ Access Denied (Not Admin)';
+              window.location.href = 'admin-login.html';
+            }
+          } else {
+            document.getElementById('diagIsAdmin').textContent = 'Document Missing';
+            document.getElementById('diagStatus').textContent = '❌ Access Denied';
+            window.location.href = 'admin-login.html';
+          }
+        } catch(e) {
+          document.getElementById('diagStatus').textContent = `❌ Error: ${e.message}`;
+        }
+      } else {
+        window.location.href = 'admin-login.html';
+      }
+    });
+
+    const usersToRepair = [
+      { email: 'user1@gmail.com', plan: 'trial', credits: 20 },
+      { email: 'user2@gmail.com', plan: 'starter', credits: 50 },
+      { email: 'user3@gmail.com', plan: 'professional', credits: 100 },
+      { email: 'user4@gmail.com', plan: 'business', credits: 999999, unlimitedScans: true },
+      { email: 'user5@gmail.com', plan: 'trial', credits: 0, subscriptionStatus: 'expired' }
+    ];
+
+    const password = 'Test@123';
+    const vendors = ['Electricity Bill', 'Water Bill', 'Internet Bill', 'Mobile Bill', 'Credit Card Bill', 'Netflix', 'Amazon Prime', 'Insurance Premium', 'Gas Bill', 'Rent'];
+    const realisticAmounts = [499, 899, 1250, 2499, 4500, 8500];
+    const categories = ['Utilities', 'Utilities', 'Utilities', 'Utilities', 'Finance', 'Entertainment', 'Entertainment', 'Insurance', 'Utilities', 'Housing'];
+
+    const btn = document.getElementById('repairBtn');
+    const logsEl = document.getElementById('logs');
+    const logsContainer = document.getElementById('logsContainer');
+
+    function logInfo(msg) {
+      logsEl.textContent += `[INFO] ${msg}\n`;
+      logsEl.scrollTop = logsEl.scrollHeight;
+    }
+
+    function logError(msg) {
+      logsEl.innerHTML += `<span class="error-log">[ERROR] ${msg}</span>\n`;
+      logsEl.scrollTop = logsEl.scrollHeight;
+    }
+
+    btn.addEventListener('click', async () => {
+      btn.disabled = true;
+      btn.textContent = 'Repairing...';
+      logsContainer.style.display = 'block';
+      logsEl.innerHTML = '';
+      logInfo('Initiating Demo Users Repair Workflow...');
+
+      // Create a secondary app to sign in as the users to get their UIDs
+      // We don't want to sign out the Admin from the main app.
+      const secondaryConfig = {
+        apiKey: "AIzaSyDFmOeKFZeyPvyG-666_cWRCbkMVpZ67LU",
+        authDomain: "billminder-saas.firebaseapp.com",
+        projectId: "billminder-saas",
+        storageBucket: "billminder-saas.firebasestorage.app",
+        messagingSenderId: "38716835590",
+        appId: "1:38716835590:web:3f240fe535f5ef23dd0087"
+      };
+      
+      const seedApp = initializeApp(secondaryConfig, "SeedApp_" + Date.now());
+      const seedAuth = getAuth(seedApp);
+
+      for (const u of usersToRepair) {
+        try {
+          logInfo(`\nProcessing ${u.email}...`);
+          
+          // 1. Authenticate to grab UID
+          let targetUid;
+          try {
+            const userCred = await signInWithEmailAndPassword(seedAuth, u.email, password);
+            targetUid = userCred.user.uid;
+            logInfo(`Successfully retrieved Target UID for ${u.email}: ${targetUid}`);
+          } catch (e) {
+            throw new Error(`Failed to sign in. Verify the Auth user exists and password is Test@123. Exact Firebase Error: ${e.message}`);
+          }
+
+          logInfo(`[TRACE] request.auth.uid (Main App) = ${auth.currentUser ? auth.currentUser.uid : 'null'}`);
+          logInfo(`[TRACE] target user uid = ${targetUid}`);
+          
+          const adminCheck = await getDoc(doc(db, 'users', auth.currentUser.uid));
+          logInfo(`[TRACE] isAdmin() evaluation data: userDoc exists = ${adminCheck.exists()}, isAdmin field = ${adminCheck.exists() ? adminCheck.data().isAdmin : 'null'}`);
+
+          // 2. Update Firestore Profile
+          logInfo(`Creating/Updating Firestore profile for ${u.email} at users/${targetUid}...`);
+          const userProfile = {
+            name: `Demo User (${u.plan})`,
+            email: u.email,
+            plan: u.plan,
+            remainingCredits: u.credits,
+            unlimitedScans: u.unlimitedScans || false,
+            isAdmin: false,
+            updatedAt: Timestamp.now()
+          };
+          const userDocRef = doc(db, 'users', targetUid);
+          const userDocSnap = await getDoc(userDocRef);
+          
+          if (userDocSnap.exists()) {
+            logInfo(`[UPDATE operation] Profile exists for ${u.email}`);
+          } else {
+            logInfo(`[CREATE operation] Profile does not exist for ${u.email}`);
+          }
+
+          // Merge: true is critical!
+          try {
+            await setDoc(userDocRef, userProfile, { merge: true });
+            logInfo(`Profile updated successfully.`);
+          } catch (profileErr) {
+            logError(`Failed to update profile at users/${targetUid}`);
+            throw profileErr; // Halt and show exact error
+          }
+
+          // 3. Clear existing bills
+          const billsRef = collection(db, `users/${targetUid}/bills`);
+          const existingBills = await getDocs(billsRef);
+          
+          if (!existingBills.empty) {
+            logInfo(`Found ${existingBills.size} existing bills. Cleaning up...`);
+            const batch = writeBatch(db);
+            existingBills.forEach(docSnap => batch.delete(docSnap.ref));
+            await batch.commit();
+          }
+
+          // 4. Create new realistic demo bills
+          logInfo(`Creating new realistic bills...`);
+          const numBills = Math.floor(Math.random() * 6) + 5; // 5 to 10
+          const batchBills = writeBatch(db);
+
+          for (let i = 0; i < numBills; i++) {
+            const vendorIndex = Math.floor(Math.random() * vendors.length);
+            const vendor = vendors[vendorIndex];
+            const amount = realisticAmounts[Math.floor(Math.random() * realisticAmounts.length)];
+            const category = categories[vendorIndex];
+            
+            const date = new Date();
+            date.setDate(date.getDate() + Math.floor(Math.random() * 60) + 1); // 1 to 60 days in future
+
+            const newBillRef = doc(billsRef);
+            batchBills.set(newBillRef, {
+              billName: `${vendor} Invoice`,
+              vendor: vendor,
+              amount: amount,
+              dueDate: Timestamp.fromDate(date),
+              category: category,
+              status: Math.random() > 0.5 ? 'unpaid' : 'paid',
+              createdAt: Timestamp.now(),
+              updatedAt: Timestamp.now()
+            });
+          }
+
+          await batchBills.commit();
+          logInfo(`Bills created successfully. Created ${numBills} bills.`);
+
+        } catch (err) {
+          console.error(err);
+          logError(`Operation failed for ${u.email}: ${err.message}`);
+        }
+      }
+
+      await signOut(seedAuth);
+      
+      logInfo(`\nWorkflow completed! Redirecting back to Admin Dashboard in 3 seconds...`);
+      setTimeout(() => {
+        window.location.href = 'admin.html';
+      }, 3000);
+      
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sign Up - BillMinder</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Sora:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  
+  <div class="auth-container">
+    
+    <!-- LEFT PANEL: Premium Marketing Section (Identical to Login) -->
+    <div class="marketing-section">
+      <!-- Animated Background Mesh Shapes -->
+      <div class="bg-shapes">
+        <div class="shape shape-1"></div>
+        <div class="shape shape-2"></div>
+        <div class="shape shape-3"></div>
+      </div>
+      
+      <!-- Top Branding -->
+      <div class="marketing-header-logo">
+        <span class="logo-symbol">⚡</span>
+        <span class="logo-text">BillMinder</span>
+      </div>
+      
+      <!-- Middle Main Pitch -->
+      <div class="marketing-pitch">
+        <h1 class="marketing-title">Take Control of Every Bill</h1>
+        <p class="marketing-subtitle">AI-powered bill tracking, smart reminders, and financial insights.</p>
+        
+        <!-- Interactive floating CSS shape mockups -->
+        <div class="illustration-mockup">
+          <div class="mockup-card card-1">
+            <div class="mockup-header">
+              <span class="mockup-dot"></span>
+              <span class="mockup-title">Electricity Bill</span>
+            </div>
+            <div class="mockup-value">₹4,250.00</div>
+            <div class="mockup-badge">Scanning OCR...</div>
+          </div>
+          
+          <div class="mockup-card card-2">
+            <div class="mockup-header">
+              <span class="mockup-title">Monthly Spending</span>
+            </div>
+            <div class="mockup-chart">
+              <svg viewBox="0 0 100 40" class="mockup-sparkline">
+                <path d="M0 35 Q 25 10, 50 25 T 100 5" fill="none" stroke="url(#gradient-line-signup)" stroke-width="3" />
+                <defs>
+                  <linearGradient id="gradient-line-signup" x1="0" y1="0" x2="1" y2="0">
+                    <stop offset="0%" stop-color="#06b6d4" />
+                    <stop offset="100%" stop-color="#6366f1" />
+                  </linearGradient>
+                </defs>
+              </svg>
+            </div>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Bottom Feature cards & Trust indicators -->
+      <div class="marketing-footer-info">
+        <div class="marketing-features">
+          <div class="feature">
+            <div class="feature-icon">✓</div>
+            <div class="feature-text">
+              <strong>Smart Bill Tracking</strong>
+            </div>
+          </div>
+          <div class="feature">
+            <div class="feature-icon">📸</div>
+            <div class="feature-text">
+              <strong>AI OCR Scanning</strong>
+            </div>
+          </div>
+          <div class="feature">
+            <div class="feature-icon">🔔</div>
+            <div class="feature-text">
+              <strong>Due Date Alerts</strong>
+            </div>
+          </div>
+          <div class="feature">
+            <div class="feature-icon">💡</div>
+            <div class="feature-text">
+              <strong>Financial Insights</strong>
+            </div>
+          </div>
+        </div>
+        
+        <div class="trust-indicators">
+          <span>🔒 Secure Bank-Grade Encryption</span>
+          <span>⚡ Trusted by 10,000+ users</span>
+        </div>
+      </div>
+    </div>
+    
+    <!-- RIGHT PANEL: Authentication Form Section -->
+    <div class="form-section">
+      <div class="form-card" style="margin-top: auto; margin-bottom: auto; max-height: 95vh; overflow-y: auto;">
+        <div class="form-header">
+          <h1>Create Account</h1>
+          <p>Join BillMinder and take control of your finances</p>
+        </div>
+        
+        <!-- Alerts -->
+        <div id="errorMessage" class="error-message hidden"></div>
+        <div id="successMessage" class="success-message hidden"></div>
+        
+        <!-- Signup Form -->
+        <form id="signupForm" onsubmit="event.preventDefault()">
+          <div class="form-group">
+            <label for="fullName" class="form-label">Full Name</label>
+            <input 
+              type="text" 
+              id="fullName" 
+              name="fullName"
+              class="form-input"
+              placeholder="John Doe"
+              required
+            >
+          </div>
+          
+          <div class="form-group">
+            <label for="email" class="form-label">Email Address</label>
+            <input 
+              type="email" 
+              id="email" 
+              name="email"
+              class="form-input"
+              placeholder="you@example.com"
+              required
+            >
+          </div>
+          
+          <div class="form-group">
+            <label for="password" class="form-label">Password</label>
+            <div class="password-input-wrapper">
+              <input 
+                type="password" 
+                id="password" 
+                name="password"
+                class="form-input"
+                placeholder="••••••••"
+                oninput="updatePasswordStrength()"
+                required
+              >
+              <button type="button" class="toggle-password" onclick="togglePassword()" aria-label="Toggle password visibility">👁️</button>
+            </div>
+            
+            <!-- Password Strength Display -->
+            <div class="password-strength" id="passwordStrength" style="display: none;">
+              <div class="strength-bar">
+                <div class="strength-fill" id="strengthFill"></div>
+              </div>
+              <span class="strength-text" id="strengthText">Weak</span>
+            </div>
+            
+            <!-- Password Requirements checklist -->
+            <div class="password-requirements-box">
+              <div>
+                <span id="req1" style="color: var(--danger);">✗</span> At least 8 characters
+              </div>
+              <div>
+                <span id="req2" style="color: var(--danger);">✗</span> Uppercase letter
+              </div>
+              <div>
+                <span id="req3" style="color: var(--danger);">✗</span> Number or symbol
+              </div>
+            </div>
+          </div>
+          
+          <div class="form-group">
+            <label for="confirmPassword" class="form-label">Confirm Password</label>
+            <div class="password-input-wrapper">
+              <input 
+                type="password" 
+                id="confirmPassword" 
+                name="confirmPassword"
+                class="form-input"
+                placeholder="••••••••"
+                required
+              >
+              <button type="button" class="toggle-password" onclick="toggleConfirmPassword()" aria-label="Toggle password visibility">👁️</button>
+            </div>
+          </div>
+          
+          <div class="form-group" style="margin-bottom: 20px;">
+            <label class="remember-me-label" style="align-items: flex-start; gap: 8px;">
+              <input type="checkbox" id="terms" required style="margin-top: 3px;">
+              <span style="font-size: 13px; line-height: 1.4; color: var(--text-secondary);">
+                I agree to the <a href="#" style="font-weight:600;">Terms of Service</a> and <a href="#" style="font-weight:600;">Privacy Policy</a>
+              </span>
+            </label>
+          </div>
+          
+          <button type="submit" class="btn btn-primary" onclick="handleSignup(event)">
+            <span>Create Account</span>
+          </button>
+        </form>
+        
+        <div class="divider">Or sign up with</div>
+        
+        <!-- Google sign up -->
+        <button onclick="handleGoogleSignup()" class="btn btn-google">
+          <span class="btn-google-icon">🔐</span>
+          <span>Google</span>
+        </button>
+        
+        <div class="auth-footer-link">
+          Already have an account? 
+          <a href="login.html">Sign in</a>
+        </div>
+      </div>
+    </div>
+    
+  </div>
+
+  <script type="module" src="signup.js"></script>
+</body>
+</html>

@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Enterprise Admin Console - BillMinder SaaS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="admin.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+</head>
+<body style="display: none;"> <!-- Hidden until auth check passes -->
+  
+  <div class="admin-layout">
+    
+    <!-- SIDEBAR -->
+    <aside class="admin-sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <span class="sidebar-logo text-primary">BillMinder<span style="color:var(--admin-text); font-weight: 500;">Console</span></span>
+      </div>
+      <nav class="sidebar-nav">
+        <div class="nav-group-title">OVERVIEW</div>
+        <a class="nav-item active" data-target="dashboard"><span class="nav-icon">📊</span> Executive Dashboard</a>
+        <a class="nav-item" data-target="reports"><span class="nav-icon">📈</span> Reports & Exports</a>
+        
+        <div class="nav-group-title mt-4">MANAGEMENT</div>
+        <a class="nav-item" data-target="users"><span class="nav-icon">👥</span> User Management</a>
+        <a class="nav-item" data-target="reminders"><span class="nav-icon">⏰</span> Reminder Monitoring</a>
+        
+        <div class="nav-group-title mt-4">COMMUNICATION</div>
+        <a class="nav-item" data-target="email-templates"><span class="nav-icon">📧</span> Email Templates</a>
+        <a class="nav-item" data-target="push-notifications"><span class="nav-icon">📱</span> Push Notifications</a>
+        
+        <div class="nav-group-title mt-4">ADMINISTRATION</div>
+        <a class="nav-item" data-target="settings"><span class="nav-icon">⚙️</span> System Settings</a>
+        <a class="nav-item" data-target="security"><span class="nav-icon">🛡️</span> Security & Audit</a>
+      </nav>
+      <div class="sidebar-footer">
+        <div class="admin-profile" id="adminProfileMenu">
+          <div class="profile-avatar">A</div>
+          <div class="profile-info">
+            <span class="profile-name" id="adminNameDisplay">Admin</span>
+            <span class="profile-role">Super Admin</span>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <main class="admin-main">
+      
+      <!-- TOP NAV -->
+      <header class="admin-header">
+        <div style="display: flex; align-items: center; gap: 1rem;">
+          <button class="action-icon-btn mobile-menu-toggle" id="mobileMenuToggle">☰</button>
+          <div class="header-search">
+            <span class="text-muted">🔍</span>
+            <input type="text" id="globalSearchInput" placeholder="Search users, bills, or transactions (Press '/' to focus)">
+          </div>
+        </div>
+        <div class="header-actions" style="position: relative;">
+          <button class="action-icon-btn">🌙</button>
+          
+          <div style="position: relative; display: inline-block;">
+            <button class="action-icon-btn notification-btn" id="notificationBtn">
+              🔔
+              <span class="notification-badge">3</span>
+            </button>
+            <div id="notificationDropdown" class="bg-glass" style="display: none; position: absolute; top: 100%; right: 0; width: 300px; padding: 1rem; border-radius: 8px; border: 1px solid var(--admin-border); z-index: 100; box-shadow: 0 10px 25px rgba(0,0,0,0.5);">
+              <h4 style="margin: 0 0 1rem 0;">Notifications</h4>
+              <div style="font-size: 0.85rem; margin-bottom: 0.5rem; padding-bottom: 0.5rem; border-bottom: 1px solid rgba(255,255,255,0.1);">🔴 High CPU usage on billing service</div>
+              <div style="font-size: 0.85rem; margin-bottom: 0.5rem; padding-bottom: 0.5rem; border-bottom: 1px solid rgba(255,255,255,0.1);">🟢 450 subscriptions renewed successfully</div>
+              <div style="font-size: 0.85rem;">⚠️ User usr_98234 exceeded login attempts</div>
+            </div>
+          </div>
+          
+          <button class="btn btn-secondary" style="padding: 0.4rem 1rem; font-size: 0.85rem;" id="logoutBtn">Logout</button>
+        </div>
+      </header>
+      
+      <!-- CONTENT SECTIONS -->
+      <div class="admin-content" id="contentArea">
+        
+        <!-- 1. EXECUTIVE DASHBOARD -->
+        <section class="view-section active" id="view-dashboard">
+          <div class="page-header">
+            <div>
+              <h1 class="page-title">Executive Dashboard</h1>
+              <div class="page-subtitle">Real-time platform metrics and analytics</div>
+            </div>
+            <div class="dashboard-actions">
+              <select id="dateRangeSelect" class="form-control" style="background-color: var(--admin-card);">
+                <option value="7">Last 7 Days</option>
+                <option value="30" selected>Last 30 Days</option>
+                <option value="90">Last 90 Days</option>
+                <option value="all">Custom Range</option>
+              </select>
+              <button class="btn btn-primary" id="openGenerateDemoBtn">Generate Demo Data</button>
+            </div>
+          </div>
+          
+          <div class="kpi-grid">
+            <div class="kpi-card bg-glass">
+              <div class="kpi-header"><span class="kpi-title">Total Registered Users</span><span class="kpi-icon">👥</span></div>
+              <div class="kpi-value" id="kpi-total-users">0</div>
+              <div class="kpi-trend text-success">↑ 12% vs last month</div>
+            </div>
+            <div class="kpi-card bg-glass">
+              <div class="kpi-header"><span class="kpi-title">Active Users (30d)</span><span class="kpi-icon">🟢</span></div>
+              <div class="kpi-value" id="kpi-active-users">0</div>
+              <div class="kpi-trend text-success">↑ 8% vs last month</div>
+            </div>
+            <div class="kpi-card bg-glass">
+              <div class="kpi-header"><span class="kpi-title">New Users Today</span><span class="kpi-icon">✨</span></div>
+              <div class="kpi-value" id="kpi-new-users">0</div>
+              <div class="kpi-trend text-muted">Platform wide</div>
+            </div>
+            <div class="kpi-card bg-glass">
+              <div class="kpi-header"><span class="kpi-title">Monthly Revenue</span><span class="kpi-icon">💰</span></div>
+              <div class="kpi-value" id="kpi-mrr">$0.00</div>
+              <div class="kpi-trend text-success">↑ 15% vs last month</div>
+            </div>
+            <div class="kpi-card bg-glass">
+              <div class="kpi-header"><span class="kpi-title">Premium Users</span><span class="kpi-icon">⭐</span></div>
+              <div class="kpi-value" id="kpi-premium-users">0</div>
+              <div class="kpi-trend text-muted">20% conversion rate</div>
+            </div>
+            <div class="kpi-card bg-glass">
+              <div class="kpi-header"><span class="kpi-title">Total Bills</span><span class="kpi-icon">📄</span></div>
+              <div class="kpi-value" id="kpi-total-bills">0</div>
+              <div class="kpi-trend text-success">↑ 22% vs last month</div>
+            </div>
+            <div class="kpi-card bg-glass">
+              <div class="kpi-header"><span class="kpi-title">Upcoming Bills</span><span class="kpi-icon">⏳</span></div>
+              <div class="kpi-value" id="kpi-upcoming-bills">0</div>
+              <div class="kpi-trend text-warning">Requires reminders</div>
+            </div>
+            <div class="kpi-card bg-glass">
+              <div class="kpi-header"><span class="kpi-title">Overdue Bills</span><span class="kpi-icon">⚠️</span></div>
+              <div class="kpi-value" id="kpi-overdue-bills">0</div>
+              <div class="kpi-trend text-danger">↑ 2% vs last month</div>
+            </div>
+            <div class="kpi-card bg-glass">
+              <div class="kpi-header"><span class="kpi-title">Avg Bills Per User</span><span class="kpi-icon">📊</span></div>
+              <div class="kpi-value" id="kpi-avg-bills">0.0</div>
+              <div class="kpi-trend text-muted">Healthy engagement</div>
+            </div>
+            <div class="kpi-card bg-glass">
+              <div class="kpi-header"><span class="kpi-title">Avg Monthly Spend</span><span class="kpi-icon">💳</span></div>
+              <div class="kpi-value" id="kpi-avg-spend">$0.00</div>
+              <div class="kpi-trend text-muted">Per active user</div>
+            </div>
+            <div class="kpi-card bg-glass">
+              <div class="kpi-header"><span class="kpi-title">Avg Response Time</span><span class="kpi-icon">⏱️</span></div>
+              <div class="kpi-value" id="kpi-avg-response">0 hrs</div>
+              <div class="kpi-trend text-success">↓ 1.2 hrs vs last month</div>
+            </div>
+            <div class="kpi-card bg-glass">
+              <div class="kpi-header"><span class="kpi-title">User Retention</span><span class="kpi-icon">🔄</span></div>
+              <div class="kpi-value" id="kpi-retention">0%</div>
+              <div class="kpi-trend text-success">90-day retention</div>
+            </div>
+          </div>
+          
+          <div class="charts-grid">
+            <div class="chart-card bg-glass">
+              <div class="chart-header">User Growth (12 Months)</div>
+              <div class="chart-container"><canvas id="userGrowthChart"></canvas></div>
+            </div>
+            <div class="chart-card bg-glass">
+              <div class="chart-header">Revenue Growth (12 Months)</div>
+              <div class="chart-container"><canvas id="revenueChart"></canvas></div>
+            </div>
+            <div class="chart-card bg-glass">
+              <div class="chart-header">Subscription Distribution</div>
+              <div class="chart-container"><canvas id="planDistChart"></canvas></div>
+            </div>
+            <div class="chart-card bg-glass">
+              <div class="chart-header">Reminder Success Rate</div>
+              <div class="chart-container"><canvas id="reminderChart"></canvas></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. USER MANAGEMENT -->
+        <section class="view-section" id="view-users">
+          <div class="page-header">
+            <div>
+              <h1 class="page-title">User Management</h1>
+              <div class="page-subtitle">Manage users, subscriptions, and profiles</div>
+            </div>
+            <div class="dashboard-actions">
+              <button class="btn btn-secondary" id="exportUsersCsvBtn">Export CSV</button>
+              <button class="btn btn-primary" id="openCreateUserModalBtn">Add User</button>
+            </div>
+          </div>
+          
+          <div class="table-container bg-glass">
+            <div class="table-toolbar">
+              <input type="text" id="userSearchInput" class="form-control" placeholder="Search users by name, email, ID..." style="width: 300px;">
+              <select id="userPlanFilter" class="form-control" style="width: 150px;">
+                <option value="">All Plans</option>
+                <option value="Free">Free</option>
+                <option value="Basic">Basic</option>
+                <option value="Premium">Premium</option>
+                <option value="Enterprise">Enterprise</option>
+              </select>
+              <select id="userStatusFilter" class="form-control" style="width: 150px;">
+                <option value="">All Statuses</option>
+                <option value="Active">Active</option>
+                <option value="Suspended">Suspended</option>
+              </select>
+            </div>
+            <table class="admin-table">
+              <thead>
+                <tr>
+                  <th>User ID</th>
+                  <th>Name & Email</th>
+                  <th>Location</th>
+                  <th>Registration</th>
+                  <th>Last Login</th>
+                  <th>Plan</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="usersTableBody">
+                <!-- Populated via JS -->
+              </tbody>
+            </table>
+            <div class="table-pagination">
+              <span class="text-muted">Showing 1 to 10 of 100 users</span>
+              <div class="pagination-controls">
+                <button class="btn-icon" disabled>&lt;</button>
+                <button class="btn-icon active">1</button>
+                <button class="btn-icon">2</button>
+                <button class="btn-icon">3</button>
+                <span class="text-muted">...</span>
+                <button class="btn-icon">10</button>
+                <button class="btn-icon">&gt;</button>
+              </div>
+            </div>
+          </div>
+        </section>
+        
+        <!-- 3. REMINDER MONITORING -->
+        <section class="view-section" id="view-reminders">
+          <div class="page-header">
+            <div>
+              <h1 class="page-title">Reminder Monitoring</h1>
+              <div class="page-subtitle">Track notification delivery and engagement</div>
+            </div>
+          </div>
+          
+          <div class="kpi-grid">
+            <div class="kpi-card bg-glass">
+              <div class="kpi-header"><span class="kpi-title">Emails Sent</span><span class="kpi-icon">📧</span></div>
+              <div class="kpi-value" id="kpi-emails-sent">0</div>
+            </div>
+            <div class="kpi-card bg-glass">
+              <div class="kpi-header"><span class="kpi-title">Push Notifications</span><span class="kpi-icon">📱</span></div>
+              <div class="kpi-value" id="kpi-push-sent">0</div>
+            </div>
+            <div class="kpi-card bg-glass">
+              <div class="kpi-header"><span class="kpi-title">SMS Sent</span><span class="kpi-icon">💬</span></div>
+              <div class="kpi-value" id="kpi-sms-sent">0</div>
+            </div>
+            <div class="kpi-card bg-glass">
+              <div class="kpi-header"><span class="kpi-title">Failed Notifications</span><span class="kpi-icon">❌</span></div>
+              <div class="kpi-value text-danger" id="kpi-failed-notifications">0</div>
+            </div>
+          </div>
+
+          <!-- TWILIO SMS ANALYTICS -->
+          <div class="kpi-grid mt-4" style="grid-template-columns: repeat(4, 1fr);">
+            <div class="kpi-card bg-glass" style="grid-column: span 4;">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+                <h3 style="margin: 0;">Twilio SMS Analytics</h3>
+                <button class="btn btn-primary" id="btnSendTestSms">Send Test SMS</button>
+              </div>
+              <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem;">
+                <div>
+                  <div class="text-muted" style="font-size: 0.85rem;">Total SMS Sent</div>
+                  <div style="font-size: 1.5rem; font-weight: 600;" id="smsTotalSent">0</div>
+                </div>
+                <div>
+                  <div class="text-muted" style="font-size: 0.85rem;">SMS Sent Today</div>
+                  <div style="font-size: 1.5rem; font-weight: 600;" id="smsSentToday">0</div>
+                </div>
+                <div>
+                  <div class="text-muted" style="font-size: 0.85rem;">Failed SMS</div>
+                  <div style="font-size: 1.5rem; font-weight: 600; color: var(--admin-danger);" id="smsFailed">0</div>
+                </div>
+                <div>
+                  <div class="text-muted" style="font-size: 0.85rem;">Last SMS Sent</div>
+                  <div style="font-size: 1.1rem; font-weight: 600;" id="smsLastSent">Never</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="table-container bg-glass mt-4">
+            <div class="table-toolbar">
+              <input type="text" id="reminderSearchInput" class="form-control" placeholder="Search by Reminder ID, User..." style="width: 250px;">
+              <select id="reminderChannelFilter" class="form-control" style="width: 150px;">
+                <option value="">Channel</option>
+                <option value="email">Email</option>
+                <option value="sms">SMS</option>
+                <option value="push">Push</option>
+              </select>
+              <select id="reminderStatusFilter" class="form-control" style="width: 150px;">
+                <option value="">Status</option>
+                <option value="delivered">Delivered</option>
+                <option value="opened">Opened</option>
+                <option value="clicked">Clicked</option>
+                <option value="failed">Failed</option>
+              </select>
+              <input type="date" class="form-control" style="width: 150px;">
+            </div>
+            <table class="admin-table">
+              <thead>
+                <tr>
+                  <th>Reminder ID</th>
+                  <th>User</th>
+                  <th>Bill Type</th>
+                  <th>Due Date</th>
+                  <th>Channel</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="remindersTableBody">
+                <!-- Populated via JS -->
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- 4. EMAIL TEMPLATE MANAGEMENT -->
+        <section class="view-section" id="view-email-templates">
+          <div class="page-header">
+            <div>
+              <h1 class="page-title">Email Templates</h1>
+              <div class="page-subtitle">Design and configure system email notifications</div>
+            </div>
+            <button class="btn btn-primary">Create New Template</button>
+          </div>
+
+          <div class="template-grid">
+            <div class="template-sidebar bg-glass">
+              <div class="template-list-item active">
+                <div class="template-name">Upcoming Reminder</div>
+                <div class="template-status text-success">Active</div>
+              </div>
+              <div class="template-list-item">
+                <div class="template-name">Due Tomorrow</div>
+                <div class="template-status text-success">Active</div>
+              </div>
+              <div class="template-list-item">
+                <div class="template-name">Overdue Reminder</div>
+                <div class="template-status text-success">Active</div>
+              </div>
+              <div class="template-list-item">
+                <div class="template-name">Welcome Email</div>
+                <div class="template-status text-success">Active</div>
+              </div>
+            </div>
+            
+            <div class="template-editor bg-glass">
+              <div class="form-group">
+                <label class="form-label">Template Name</label>
+                <input type="text" class="form-control" value="Upcoming Reminder">
+              </div>
+              <div class="form-group">
+                <label class="form-label">Subject Line</label>
+                <input type="text" class="form-control" value="Reminder: {{bill_name}} is due in {{days_remaining}} days">
+              </div>
+              <div class="form-group">
+                <label class="form-label">Available Variables</label>
+                <div class="variable-tags">
+                  <span class="badge badge-secondary">{{user_name}}</span>
+                  <span class="badge badge-secondary">{{bill_name}}</span>
+                  <span class="badge badge-secondary">{{amount}}</span>
+                  <span class="badge badge-secondary">{{due_date}}</span>
+                  <span class="badge badge-secondary">{{days_remaining}}</span>
+                  <span class="badge badge-secondary">{{app_name}}</span>
+                </div>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Body Content</label>
+                <textarea class="form-control" rows="10">Hello {{user_name}},
+
+This is a friendly reminder that your bill for {{bill_name}} ({{amount}}) is due on {{due_date}}. You have {{days_remaining}} days remaining to pay this bill.
+
+Best regards,
+The {{app_name}} Team</textarea>
+              </div>
+              <div class="form-actions" style="display: flex; gap: 1rem; justify-content: flex-end;">
+                <button class="btn btn-secondary">Preview</button>
+                <button class="btn btn-primary">Save Template</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 5. PUSH NOTIFICATION MANAGEMENT -->
+        <section class="view-section" id="view-push-notifications">
+          <div class="page-header">
+            <div>
+              <h1 class="page-title">Push Notifications</h1>
+              <div class="page-subtitle">Configure mobile and web push alerts</div>
+            </div>
+            <button class="btn btn-primary">Add Rule</button>
+          </div>
+          
+          <div class="table-container bg-glass">
+            <table class="admin-table">
+              <thead>
+                <tr>
+                  <th>Event Trigger</th>
+                  <th>Title Template</th>
+                  <th>Body Template</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>7 Days Before</td>
+                  <td>Upcoming Bill: {{bill_name}}</td>
+                  <td>Your bill of {{amount}} is due next week.</td>
+                  <td><span class="badge badge-success">Active</span></td>
+                  <td><button class="btn-icon">✏️</button></td>
+                </tr>
+                <tr>
+                  <td>3 Days Before</td>
+                  <td>Friendly Reminder: {{bill_name}}</td>
+                  <td>Only 3 days left to pay {{amount}}.</td>
+                  <td><span class="badge badge-success">Active</span></td>
+                  <td><button class="btn-icon">✏️</button></td>
+                </tr>
+                <tr>
+                  <td>1 Day Before</td>
+                  <td>Due Tomorrow: {{bill_name}}</td>
+                  <td>Don't forget your {{amount}} payment tomorrow!</td>
+                  <td><span class="badge badge-success">Active</span></td>
+                  <td><button class="btn-icon">✏️</button></td>
+                </tr>
+                <tr>
+                  <td>Due Today</td>
+                  <td>🚨 Due Today: {{bill_name}}</td>
+                  <td>Your {{amount}} bill is due today.</td>
+                  <td><span class="badge badge-success">Active</span></td>
+                  <td><button class="btn-icon">✏️</button></td>
+                </tr>
+                <tr>
+                  <td>Overdue</td>
+                  <td>⚠️ Overdue: {{bill_name}}</td>
+                  <td>Your {{amount}} bill is past due!</td>
+                  <td><span class="badge badge-success">Active</span></td>
+                  <td><button class="btn-icon">✏️</button></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- 6. SYSTEM SETTINGS -->
+        <section class="view-section" id="view-settings">
+          <div class="page-header">
+            <div>
+              <h1 class="page-title">System Settings</h1>
+              <div class="page-subtitle">Global configuration and preferences</div>
+            </div>
+          </div>
+
+          <div class="settings-grid" style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem;">
+            <!-- SMTP Configuration -->
+            <div class="settings-card bg-glass" style="padding: 1.5rem; border-radius: 16px;">
+              <h3 style="margin-bottom: 1.5rem;">SMTP Configuration</h3>
+              <div class="form-group">
+                <label class="form-label">SMTP Host</label>
+                <input type="text" class="form-control" value="smtp.sendgrid.net">
+              </div>
+              <div class="form-group">
+                <label class="form-label">SMTP Port</label>
+                <input type="text" class="form-control" value="587">
+              </div>
+              <div class="form-group">
+                <label class="form-label">SMTP User</label>
+                <input type="text" class="form-control" value="apikey">
+              </div>
+              <button class="btn btn-primary mt-2">Save Settings</button>
+            </div>
+
+            <!-- Subscription Settings -->
+            <div class="settings-card bg-glass" style="padding: 1.5rem; border-radius: 16px;">
+              <h3 style="margin-bottom: 1.5rem;">Subscription Plans</h3>
+              <div class="form-group">
+                <label class="form-label">Free Plan Monthly Limits</label>
+                <input type="number" class="form-control" value="10">
+              </div>
+              <div class="form-group">
+                <label class="form-label">Basic Plan Monthly Price ($)</label>
+                <input type="number" class="form-control" value="4.99">
+              </div>
+              <div class="form-group">
+                <label class="form-label">Premium Plan Monthly Price ($)</label>
+                <input type="number" class="form-control" value="12.99">
+              </div>
+              <button class="btn btn-primary mt-2">Update Pricing</button>
+            </div>
+            
+            <!-- Reminder Rules -->
+            <div class="settings-card bg-glass" style="padding: 1.5rem; border-radius: 16px;">
+              <h3 style="margin-bottom: 1.5rem;">Global Reminder Rules</h3>
+              <div class="form-group">
+                <label class="form-label">Quiet Hours Start</label>
+                <input type="time" class="form-control" value="22:00">
+              </div>
+              <div class="form-group">
+                <label class="form-label">Quiet Hours End</label>
+                <input type="time" class="form-control" value="08:00">
+              </div>
+              <div class="form-group" style="display: flex; align-items: center; gap: 1rem;">
+                <input type="checkbox" id="respectTz" checked>
+                <label for="respectTz">Respect User Timezones</label>
+              </div>
+              <button class="btn btn-primary mt-2">Save Rules</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- 7. REPORTS -->
+        <section class="view-section" id="view-reports">
+          <div class="page-header">
+            <div>
+              <h1 class="page-title">Reports & Exports</h1>
+              <div class="page-subtitle">Generate downloadable platform analytics</div>
+            </div>
+          </div>
+
+          <div class="reports-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.5rem;">
+            <!-- Report Cards -->
+            <div class="kpi-card bg-glass" style="display: flex; flex-direction: column;">
+              <h3 style="margin-bottom: 1rem;">User Growth Report</h3>
+              <p class="text-muted" style="margin-bottom: 1.5rem; flex: 1;">Monthly acquisition, retention, and churn metrics.</p>
+              <div style="display: flex; gap: 0.5rem;">
+                <button class="btn btn-secondary" style="flex: 1;">CSV</button>
+                <button class="btn btn-secondary" style="flex: 1;">Excel</button>
+                <button class="btn btn-secondary" style="flex: 1;">PDF</button>
+              </div>
+            </div>
+            
+            <div class="kpi-card bg-glass" style="display: flex; flex-direction: column;">
+              <h3 style="margin-bottom: 1rem;">Revenue Report</h3>
+              <p class="text-muted" style="margin-bottom: 1.5rem; flex: 1;">Subscription MRR, ARR, upgrades, and payment histories.</p>
+              <div style="display: flex; gap: 0.5rem;">
+                <button class="btn btn-secondary" style="flex: 1;">CSV</button>
+                <button class="btn btn-secondary" style="flex: 1;">Excel</button>
+                <button class="btn btn-secondary" style="flex: 1;">PDF</button>
+              </div>
+            </div>
+
+            <div class="kpi-card bg-glass" style="display: flex; flex-direction: column;">
+              <h3 style="margin-bottom: 1rem;">Reminder Performance</h3>
+              <p class="text-muted" style="margin-bottom: 1.5rem; flex: 1;">Conversion rates and response times by channel.</p>
+              <div style="display: flex; gap: 0.5rem;">
+                <button class="btn btn-secondary" style="flex: 1;">CSV</button>
+                <button class="btn btn-secondary" style="flex: 1;">Excel</button>
+                <button class="btn btn-secondary" style="flex: 1;">PDF</button>
+              </div>
+            </div>
+
+            <div class="kpi-card bg-glass" style="display: flex; flex-direction: column;">
+              <h3 style="margin-bottom: 1rem;">Notification Delivery</h3>
+              <p class="text-muted" style="margin-bottom: 1.5rem; flex: 1;">Delivery success, failure rates, opens, and bounces.</p>
+              <div style="display: flex; gap: 0.5rem;">
+                <button class="btn btn-secondary" style="flex: 1;">CSV</button>
+                <button class="btn btn-secondary" style="flex: 1;">Excel</button>
+                <button class="btn btn-secondary" style="flex: 1;">PDF</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 8. SECURITY -->
+        <section class="view-section" id="view-security">
+          <div class="page-header">
+            <div>
+              <h1 class="page-title">Security & Audit Logs</h1>
+              <div class="page-subtitle">System access, roles, and compliance tracking</div>
+            </div>
+          </div>
+
+          <div class="settings-grid" style="display: grid; grid-template-columns: 1fr 2fr; gap: 2rem;">
+            <!-- Roles & Access -->
+            <div class="settings-card bg-glass" style="padding: 1.5rem; border-radius: 16px;">
+              <h3 style="margin-bottom: 1.5rem;">Access Management</h3>
+              
+              <div class="form-group">
+                <label class="form-label">Two-Factor Authentication</label>
+                <select class="form-control">
+                  <option>Required for Super Admins</option>
+                  <option>Required for All Admins</option>
+                  <option>Optional</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label">IP Restriction (Allowlist)</label>
+                <textarea class="form-control" rows="3" placeholder="Enter IP addresses separated by commas...">192.168.1.1, 10.0.0.1</textarea>
+              </div>
+
+              <h4 style="margin: 1.5rem 0 1rem 0;">Admin Roles</h4>
+              <ul style="list-style: none; padding: 0;">
+                <li style="margin-bottom: 0.5rem; display: flex; justify-content: space-between;">
+                  <span>Super Admin</span> <span class="badge badge-primary">2 Users</span>
+                </li>
+                <li style="margin-bottom: 0.5rem; display: flex; justify-content: space-between;">
+                  <span>Admin</span> <span class="badge badge-secondary">5 Users</span>
+                </li>
+                <li style="margin-bottom: 0.5rem; display: flex; justify-content: space-between;">
+                  <span>Support Agent</span> <span class="badge badge-secondary">12 Users</span>
+                </li>
+              </ul>
+              
+              <button class="btn btn-secondary mt-4 w-100">Manage Roles</button>
+            </div>
+
+            <!-- Audit Logs -->
+            <div class="table-container bg-glass" style="margin-bottom: 0;">
+              <div style="padding: 1.5rem; border-bottom: 1px solid var(--admin-border); display: flex; justify-content: space-between; align-items: center;">
+                <h3 style="margin:0;">System Audit Logs</h3>
+                <button class="btn btn-secondary" id="exportAuditLogsBtn" style="padding: 0.4rem 1rem; font-size: 0.85rem;">Export Logs</button>
+              </div>
+              <table class="admin-table">
+                <thead>
+                  <tr>
+                    <th>Timestamp</th>
+                    <th>Actor</th>
+                    <th>Event Type</th>
+                    <th>Description</th>
+                    <th>IP Address</th>
+                  </tr>
+                </thead>
+                <tbody id="auditLogsBody">
+                  <!-- Dynamically populated -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- GLOBAL TOAST NOTIFICATION -->
+  <div id="globalToast" style="display: none; position: fixed; bottom: 2rem; right: 2rem; background: var(--admin-card); border: 1px solid var(--admin-primary); border-left: 4px solid var(--admin-primary); padding: 1rem 1.5rem; border-radius: 8px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); z-index: 1000; color: #fff;">
+    <div style="font-weight: 600; margin-bottom: 0.2rem;" id="toastTitle">Success</div>
+    <div style="font-size: 0.9rem; color: var(--admin-text-muted);" id="toastMessage">Action completed successfully.</div>
+  </div>
+
+  <!-- CREATE USER MODAL -->
+  <div class="modal-overlay" id="createUserModal">
+    <div class="modal-content bg-glass" style="border: 1px solid var(--admin-border); background: var(--admin-card);">
+      <div class="modal-header">
+        <h2>Create Test User</h2>
+        <button class="close-modal" id="closeCreateUserModalBtn">&times;</button>
+      </div>
+      
+      <div id="modalAlert" class="admin-alert"></div>
+      
+      <form id="createUserForm">
+        <div class="form-group">
+          <label class="form-label" for="newUserName">Full Name</label>
+          <input type="text" id="newUserName" class="form-control" required placeholder="John Doe">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="newUserEmail">Email</label>
+          <input type="email" id="newUserEmail" class="form-control" required placeholder="user@example.com">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="newUserPassword">Password</label>
+          <input type="password" id="newUserPassword" class="form-control" required placeholder="min 6 chars">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="newUserPlan">Plan</label>
+          <select id="newUserPlan" class="form-control" style="background-color: var(--admin-bg);">
+            <option value="free">Free</option>
+            <option value="basic">Basic</option>
+            <option value="premium">Premium</option>
+            <option value="enterprise">Enterprise</option>
+          </select>
+        </div>
+        
+        <button type="submit" class="btn btn-primary w-100" id="createUserSubmitBtn">Create User</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Firebase integration -->
+  <script type="module" src="admin.js"></script>
+</body>
+</html>

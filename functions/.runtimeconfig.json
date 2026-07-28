@@ -1,0 +1,12 @@
+{
+  "stripe": {
+    "secret": "sk_test_dummy",
+    "publishable": "pk_test_dummy",
+    "price_starter": "price_dummy_starter",
+    "price_professional": "price_dummy_pro",
+    "price_business": "price_dummy_biz",
+    "success_url": "http://localhost:5000/?session_id={CHECKOUT_SESSION_ID}",
+    "cancel_url": "http://localhost:5000/?canceled=true",
+    "webhook_secret": "whsec_dummy"
+  }
+}

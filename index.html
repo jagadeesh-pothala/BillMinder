@@ -1,0 +1,1191 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard - BillMinder</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Sora:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <!-- PWA -->
+  <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="#6366f1">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="BillMinder">
+  <link rel="apple-touch-icon" href="/icons/icon-192.png">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@4/dist/tesseract.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
+</head>
+<body style="display: none;"> <!-- Hidden until auth check passes -->
+  <div class="app-container">
+    <!-- SIDEBAR -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <div class="sidebar-logo">
+          <span class="logo-symbol">
+            <!-- Premium Gradient SVG Logo -->
+            <svg width="28" height="28" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <linearGradient id="logo-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#06b6d4" />
+                  <stop offset="100%" stop-color="#6366f1" />
+                </linearGradient>
+              </defs>
+              <rect width="32" height="32" rx="8" fill="url(#logo-grad)"/>
+              <path d="M10 16L14 20L22 10" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </span>
+          <span class="logo-text">BillMinder</span>
+        </div>
+      </div>
+      
+      <div class="sidebar-nav">
+        <button class="nav-item active" data-view="dashboard" onclick="navigate('dashboard')">
+          <span class="nav-item-icon">📊</span><span class="nav-item-text">Dashboard</span>
+        </button>
+        <button class="nav-item" data-view="bills" onclick="navigate('bills')">
+          <span class="nav-item-icon">🧾</span><span class="nav-item-text">Bills</span>
+        </button>
+        <button class="nav-item" data-view="insights" onclick="navigate('insights')">
+          <span class="nav-item-icon">📈</span><span class="nav-item-text">Insights & Reports</span>
+        </button>
+        <button class="nav-item" data-view="scan" onclick="navigate('scan')">
+          <span class="nav-item-icon">📄</span><span class="nav-item-text">Upload Bill</span>
+        </button>
+        <button class="nav-item" data-view="calendar" onclick="navigate('calendar')">
+          <span class="nav-item-icon">📅</span><span class="nav-item-text">Calendar</span>
+        <button class="nav-item" data-view="account" onclick="navigate('account')">
+          <span class="nav-item-icon">👤</span><span class="nav-item-text">Account</span>
+        </button>
+      </div>
+
+      <div class="sidebar-footer">
+        <div class="sidebar-user">
+          <div class="sidebar-user-avatar" id="sidebarAvatar">U</div>
+          <div class="sidebar-user-info">
+            <span class="sidebar-user-name" id="sidebarUserName">User</span>
+            <span class="sidebar-user-plan" id="sidebarUserPlan">Trial Plan</span>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <main class="main-wrapper">
+      <div id="dynamicUpgradeBanner" class="upgrade-banner">
+        Trial Version - Upgrade to Starter for more Scans!
+      </div>
+      <header class="top-navbar">
+        <div class="top-navbar-left">
+          <button class="btn-sidebar-toggle" onclick="toggleSidebar()">☰</button>
+          <span class="page-title-crumbs" id="pageTitle">Dashboard</span>
+        </div>
+        <div class="top-navbar-right">
+          <button class="nav-action-btn" id="themeToggle"><span id="themeIcon">🌙</span></button>
+          <button class="nav-action-btn btn-notification" onclick="navigate('bills'); setFilter('overdue', null);">
+            🔔<span class="notification-dot pulse" id="overdueBadge"></span>
+          </button>
+          
+          <div class="header-profile-menu" id="profileDropdown">
+            <button class="profile-trigger-btn" id="profileBtn">
+              <span class="sidebar-user-avatar" style="width:28px;height:28px;font-size:12px;" id="avatarLetter">U</span>
+              ▼
+            </button>
+            <div class="profile-menu-dropdown">
+              <div class="profile-dropdown-header">
+                <div class="profile-dropdown-name" id="userName">User</div>
+                <div class="profile-dropdown-email" id="userEmail">user@example.com</div>
+              </div>
+              <button class="profile-dropdown-item danger" id="logoutBtn">🚪 Logout</button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <div class="content-body">
+        
+        <!-- DASHBOARD VIEW -->
+        <div id="view-dashboard" style="display: block;">
+          <div class="hero-widget">
+            <div class="hero-message">
+              <h1 id="heroTitle">Welcome back!</h1>
+              <p id="heroSubtitle">Today is a great day to track your bills.</p>
+            </div>
+            <button class="btn btn-primary" onclick="navigate('scan')" style="padding: 10px 20px; font-weight: 600; border-radius: 8px; background: var(--primary); color: white; border: none; cursor: pointer;">
+              📄 Upload Bill
+            </button>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="kpi-card kpi-due">
+              <div class="kpi-header"><span class="kpi-title">Amount Due</span><span class="kpi-icon">💰</span></div>
+              <div class="kpi-value" id="statDue">₹0</div>
+              <div class="kpi-subtitle">Upcoming unpaid bills</div>
+            </div>
+            <div class="kpi-card kpi-credits">
+              <div class="kpi-header"><span class="kpi-title">Scan Credits</span><span class="kpi-icon">⚡</span></div>
+              <div class="kpi-value" id="creditsRemaining">20</div>
+              <div class="kpi-subtitle" id="creditsSubtitle">Credits Remaining</div>
+              <div id="creditsStats" style="font-size: 0.78rem; margin-top: 0.65rem; border-top: 1px solid rgba(255, 255, 255, 0.2); padding-top: 0.65rem; display: flex; flex-direction: column; gap: 0.35rem;">
+                <div id="creditsRowScan" style="display: flex; justify-content: space-between; align-items: center;">
+                  <span id="creditsLabelScan" style="opacity: 0.85;">📄 Scanned Documents</span>
+                  <strong id="creditsValueScan" style="font-weight: 700; font-family: 'Sora', sans-serif;">0</strong>
+                </div>
+                <div id="creditsRowPhoto" style="display: flex; justify-content: space-between; align-items: center;">
+                  <span id="creditsLabelPhoto" style="opacity: 0.85;">📷 Photographed Bills</span>
+                  <strong id="creditsValuePhoto" style="font-weight: 700; font-family: 'Sora', sans-serif;">0</strong>
+                </div>
+                <div id="creditsRow1" style="display: flex; justify-content: space-between; align-items: center; margin-top: 0.35rem; padding-top: 0.35rem; border-top: 1px dashed rgba(255, 255, 255, 0.15);">
+                  <span id="creditsLabel1" style="opacity: 0.85;">OCR Credits Used</span>
+                  <strong id="creditsValue1" style="font-weight: 700; font-family: 'Sora', sans-serif;">0</strong>
+                </div>
+                <div id="creditsRow2" style="display: flex; justify-content: space-between; align-items: center;">
+                  <span id="creditsLabel2" style="opacity: 0.85;">Total Credits</span>
+                  <strong id="creditsValue2" style="font-weight: 700; font-family: 'Sora', sans-serif;">20</strong>
+                </div>
+              </div>
+              <div id="creditsProgressContainer" style="margin-top: 0.65rem;">
+                <div class="kpi-progress-bar" style="margin-top: 0;"><div class="kpi-progress-fill" id="creditsProgressFill"></div></div>
+                <div id="creditsPercentLabel" style="font-size: 0.72rem; opacity: 0.85; margin-top: 0.3rem; text-align: right; font-weight: 600;">100% Remaining</div>
+              </div>
+            </div>
+            <div class="kpi-card kpi-paid">
+              <div class="kpi-header"><span class="kpi-title">Paid This Month</span><span class="kpi-icon">✅</span></div>
+              <div class="kpi-value" id="statPaid">₹0</div>
+              <div class="kpi-subtitle">Total settled</div>
+            </div>
+            <div class="kpi-card kpi-plan" onclick="navigate('bills')" style="cursor: pointer;">
+              <div class="kpi-header"><span class="kpi-title">Overdue</span><span class="kpi-icon">⚠️</span></div>
+              <div class="kpi-value" id="statOverdue">0</div>
+              <div class="kpi-subtitle">Needs immediate action →</div>
+            </div>
+          </div>
+
+          <div class="dashboard-grid"> 
+            <div class="dashboard-main-col">
+              <div class="card-glass view-card">
+                <div class="view-card-header">
+                  <div class="view-card-title">Spending Trends</div>
+                  <select id="chartPeriod" onchange="initializeChart()" style="padding:4px; border-radius:4px; border:1px solid var(--border-light); background:var(--bg-secondary); color:var(--text-primary);">
+                    <option value="1">Last Month</option>
+                    <option value="3">Last 3 Months</option>
+                    <option value="6" selected>Last 6 Months</option>
+                    <option value="12">Last Year</option>
+                    <option value="all">All Time</option>
+                  </select>
+                </div>
+                <div class="view-card-body" style="height: 300px;">
+                  <canvas id="spendingChart"></canvas>
+                </div>
+              </div>
+
+              <div class="card-glass view-card">
+                <div class="view-card-header">
+                  <div class="view-card-title">Recent Bills</div>
+                  <button class="nav-action-btn" onclick="navigate('bills')" style="width:auto; padding:0 10px; font-size:0.85rem;">View All</button>
+                </div>
+                <div class="view-card-body" id="recentBillsTable" style="padding: 0;"></div>
+              </div>
+              <div class="card-glass view-card" id="forecastingCard" style="display: none; flex-direction: column;">
+                <!-- Card Header -->
+                <div class="view-card-header" style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 8px;">
+                  <div>
+                    <div class="view-card-title" style="display: flex; align-items: center; gap: 8px;">Monthly Trend Forecasting</div>
+                    <div class="view-card-subtitle" style="font-size: 0.8rem; color: var(--text-secondary); margin-top: 2px;">Based on your bill history and spending trends</div>
+                  </div>
+                  <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                    <span style="background: var(--primary-glow); color: var(--primary); border: 1px solid var(--primary); padding: 4px 10px; border-radius: 20px; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase;">AI Forecast</span>
+                    <button class="nav-action-btn" onclick="navigate('insights')" style="width: auto; padding: 5px 12px; font-size: 0.8rem; font-weight: 600; cursor: pointer;">View Full Forecast →</button>
+                  </div>
+                </div>
+
+                <div class="view-card-body" style="padding-top: 0.5rem; display: flex; flex-direction: column; gap: 1.5rem;">
+                  <!-- Empty State Container -->
+                  <div id="forecastEmptyState" style="display: none; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 2.5rem 1rem; background: var(--bg-primary); border-radius: var(--radius-md); border: 1px dashed var(--border-light);">
+                    <!-- Placeholder Chart instead of zero-value KPIs -->
+                    <div style="width: 240px; height: 90px; margin-bottom: 1.25rem; opacity: 0.65;">
+                      <svg viewBox="0 0 240 90" fill="none" xmlns="http://www.w3.org/2000/svg" style="width: 100%; height: 100%;">
+                        <line x1="0" y1="70" x2="240" y2="70" stroke="var(--border-light)" stroke-dasharray="4 4"/>
+                        <line x1="0" y1="35" x2="240" y2="35" stroke="var(--border-light)" stroke-dasharray="4 4"/>
+                        <path d="M 10 60 Q 50 25 90 50 T 150 35" stroke="hsl(243, 75%, 59%)" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+                        <path d="M 150 35 Q 190 15 230 30" stroke="hsl(187, 85%, 45%)" stroke-width="2" stroke-dasharray="5 3" fill="none" stroke-linecap="round"/>
+                        <circle cx="150" cy="35" r="4" fill="hsl(243, 75%, 59%)"/>
+                        <circle cx="230" cy="30" r="4" fill="hsl(187, 85%, 45%)"/>
+                      </svg>
+                    </div>
+                    <h4 style="font-size: 1.05rem; font-weight: 700; color: var(--text-primary); margin-bottom: 0.35rem;">Not enough billing history.</h4>
+                    <p style="font-size: 0.85rem; color: var(--text-secondary); max-width: 320px; margin-bottom: 1.25rem;">Upload at least 3 bills to generate AI spending forecasts.</p>
+                    <button onclick="navigate('scan')" class="btn btn-primary" style="padding: 8px 18px; border-radius: 6px; font-weight: 600; font-size: 0.85rem; background: var(--primary); color: white; border: none; cursor: pointer;">📄 Upload Bill</button>
+                  </div>
+
+                  <!-- Main Content Container (Chart + Summary + Insights + Business sections) -->
+                  <div id="forecastMainContent" style="display: flex; flex-direction: column; gap: 1.5rem;">
+                    
+                    <!-- Chart Area + Overlay container -->
+                    <div style="position: relative;">
+                      <!-- Chart Canvas -->
+                      <div id="forecastChartContainer" style="height: 260px; width: 100%; position: relative;">
+                        <canvas id="forecastChart"></canvas>
+                      </div>
+
+                      <!-- Starter Blur / Upgrade Overlay -->
+                      <div id="forecastStarterOverlay" style="display: none; position: absolute; top: 0; right: 0; width: 45%; height: 100%; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); background: linear-gradient(to right, hsla(220, 25%, 10%, 0.1), hsla(220, 25%, 10%, 0.75)); border-radius: var(--radius-md); flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 1rem; z-index: 10; border-left: 1px solid var(--border-light);">
+                        <div style="font-size: 1.5rem; margin-bottom: 0.5rem;">🔒</div>
+                        <div style="font-size: 0.85rem; font-weight: 700; color: var(--text-primary); margin-bottom: 0.35rem;">Starter Plan</div>
+                        <p style="font-size: 0.75rem; color: var(--text-secondary); margin-bottom: 0.85rem;">Showing 1-month forecast</p>
+                        <button onclick="if(typeof openSubscriptionModal === 'function') openSubscriptionModal(); else alert('Please choose a Professional or Business plan in Settings to unlock.');" class="btn btn-primary" style="padding: 6px 14px; border-radius: 20px; font-weight: 600; font-size: 0.78rem; background: var(--primary); color: white; border: none; cursor: pointer; box-shadow: var(--shadow-sm);">Unlock 3-month AI Forecast</button>
+                      </div>
+                    </div>
+
+                    <!-- Forecast Summary KPI Cards -->
+                    <div>
+                      <div style="font-size: 0.85rem; font-weight: 700; color: var(--text-primary); margin-bottom: 0.75rem; display: flex; align-items: center; gap: 6px;">
+                        <span>📊 Forecast Summary</span>
+                      </div>
+                      <div class="forecast-stats-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 0.85rem;">
+                        <div style="background: var(--bg-secondary); border: 1px solid var(--border-light); border-radius: var(--radius-sm); padding: 0.85rem 1rem; display: flex; flex-direction: column; gap: 4px; box-shadow: var(--shadow-sm);">
+                          <div style="font-size: 0.72rem; color: var(--text-secondary); font-weight: 600; text-transform: uppercase; letter-spacing: 0.3px;">Expected Spending</div>
+                          <div id="forecastExpectedAmount" style="font-size: 1.3rem; font-weight: 800; color: var(--text-primary); margin-top: 2px;">₹0</div>
+                        </div>
+                        <div style="background: var(--bg-secondary); border: 1px solid var(--border-light); border-radius: var(--radius-sm); padding: 0.85rem 1rem; display: flex; flex-direction: column; gap: 4px; box-shadow: var(--shadow-sm);">
+                          <div style="font-size: 0.72rem; color: var(--text-secondary); font-weight: 600; text-transform: uppercase; letter-spacing: 0.3px;">Highest Month</div>
+                          <div id="forecastHighestMonth" style="font-size: 1.3rem; font-weight: 800; color: var(--accent-purple); margin-top: 2px;">—</div>
+                        </div>
+                        <div style="background: var(--bg-secondary); border: 1px solid var(--border-light); border-radius: var(--radius-sm); padding: 0.85rem 1rem; display: flex; flex-direction: column; gap: 4px; box-shadow: var(--shadow-sm);">
+                          <div style="font-size: 0.72rem; color: var(--text-secondary); font-weight: 600; text-transform: uppercase; letter-spacing: 0.3px;">Trend</div>
+                          <div id="forecastPredictedChange" style="font-size: 1.3rem; font-weight: 800; color: var(--primary); margin-top: 2px;">0%</div>
+                        </div>
+                        <div style="background: var(--bg-secondary); border: 1px solid var(--border-light); border-radius: var(--radius-sm); padding: 0.85rem 1rem; display: flex; flex-direction: column; gap: 4px; box-shadow: var(--shadow-sm);">
+                          <div style="font-size: 0.72rem; color: var(--text-secondary); font-weight: 600; text-transform: uppercase; letter-spacing: 0.3px;">Confidence</div>
+                          <div id="forecastConfidenceScore" style="font-size: 1.3rem; font-weight: 800; color: var(--accent-green); margin-top: 2px;">92%</div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <!-- AI Insights Panel -->
+                    <div class="forecast-insights-panel" style="background: hsla(210, 100%, 50%, 0.04); border: 1px solid hsla(210, 100%, 50%, 0.2); border-radius: var(--radius-md); padding: 1.25rem;">
+                      <div style="font-size: 0.85rem; font-weight: 700; color: var(--primary); margin-bottom: 0.75rem; display: flex; align-items: center; gap: 6px;">
+                        <span>✨ AI Insights</span>
+                      </div>
+                      <ul id="forecastInsightsList" style="list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 0.6rem; font-size: 0.85rem; color: var(--text-secondary);">
+                        <!-- Dynamically populated by JS -->
+                      </ul>
+                    </div>
+
+                    <!-- Professional & Business Category Predictions -->
+                    <div id="forecastProPanels" style="display: none; flex-direction: column; gap: 1.25rem; border-top: 1px dashed var(--border-light); padding-top: 1.25rem;">
+                      <div style="background: var(--bg-primary); border: 1px solid var(--border-light); border-radius: var(--radius-md); padding: 1.25rem;">
+                        <div style="font-size: 0.85rem; font-weight: 700; color: var(--text-primary); margin-bottom: 0.85rem; display: flex; align-items: center; justify-content: space-between;">
+                          <span>🏷️ Category Predictions</span>
+                          <span id="forecastCatBadge" style="font-size: 0.7rem; background: hsla(243, 75%, 59%, 0.15); color: hsl(243, 75%, 59%); padding: 2px 8px; border-radius: 12px; font-weight: 700;">PROFESSIONAL FEATURE</span>
+                        </div>
+                        <div id="forecastCategoryGrid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 0.85rem;">
+                          <!-- Dynamically populated -->
+                        </div>
+                      </div>
+                    </div>
+
+                    <!-- Business Tier Exclusive Panels (Seasonal, Cash-flow, Recurring, Download Report) -->
+                    <div id="forecastBusinessPanels" style="display: none; flex-direction: column; gap: 1.25rem; border-top: 1px dashed var(--border-light); padding-top: 0.5rem;">
+                      <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;">
+                        <span style="font-size: 0.85rem; font-weight: 700; color: hsl(45, 100%, 40%); display: flex; align-items: center; gap: 6px;">👔 Business Exclusive Analytics</span>
+                        <button onclick="navigate('insights')" class="btn btn-secondary" style="padding: 6px 14px; font-size: 0.78rem; font-weight: 600; border-radius: 6px; border: 1px solid var(--border-light); background: var(--bg-secondary); color: var(--text-primary); cursor: pointer;">📥 Download Forecast Report</button>
+                      </div>
+
+                      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1.25rem;">
+                        <div style="background: var(--bg-primary); border: 1px solid var(--border-light); border-radius: var(--radius-md); padding: 1.25rem;">
+                          <div style="font-size: 0.85rem; font-weight: 700; color: var(--text-primary); margin-bottom: 0.6rem;">💸 Cash-Flow Prediction</div>
+                          <p id="forecastCashflowText" style="font-size: 0.82rem; color: var(--text-secondary); line-height: 1.5;">Projected liquidity and outflow timing across upcoming monthly cycles.</p>
+                        </div>
+                        <div style="background: var(--bg-primary); border: 1px solid var(--border-light); border-radius: var(--radius-md); padding: 1.25rem;">
+                          <div style="font-size: 0.85rem; font-weight: 700; color: var(--text-primary); margin-bottom: 0.6rem;">🌦️ Seasonal Analysis</div>
+                          <p id="forecastSeasonalText" style="font-size: 0.82rem; color: var(--text-secondary); line-height: 1.5;">Analyzing quarterly variations, recurring utility spikes, and renewal cycles.</p>
+                        </div>
+                        <div style="background: var(--bg-primary); border: 1px solid var(--border-light); border-radius: var(--radius-md); padding: 1.25rem;">
+                          <div style="font-size: 0.85rem; font-weight: 700; color: var(--text-primary); margin-bottom: 0.6rem;">🔄 Recurring Payment Forecast</div>
+                          <p id="forecastRecurringText" style="font-size: 0.82rem; color: var(--text-secondary); line-height: 1.5;">Auto-detected subscription cycles and fixed loan EMI schedules.</p>
+                        </div>
+                      </div>
+                    </div>
+
+                  </div>
+                </div>
+              </div>
+
+              <div class="card-glass view-card" id="executiveDashboardCard" style="display: none; background: linear-gradient(135deg, hsla(45, 100%, 50%, 0.1) 0%, hsla(45, 100%, 60%, 0.05) 100%); border-color: hsla(45, 100%, 50%, 0.3);">
+                <div class="view-card-header">
+                  <div class="view-card-title" style="color: hsl(45, 100%, 40%);">Executive Dashboard</div>
+                </div>
+                <div class="view-card-body">
+                  <p style="color: var(--text-secondary); font-size: 0.9rem;">Advanced revenue projections, team management, and OCR success statistics.</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="dashboard-side-col">
+              <div class="card-glass view-card" style="background: linear-gradient(135deg, hsla(210, 100%, 50%, 0.1) 0%, hsla(210, 100%, 60%, 0.05) 100%); border-color: hsla(210, 100%, 50%, 0.3);">
+                <div class="view-card-header"><div class="view-card-title" id="dashboardEmailTitle" style="color: var(--primary);">📧 Add Email Address for Email Reminders</div></div>
+                <div class="view-card-body" style="display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; height: calc(100% - 60px);">
+                  <p id="dashboardEmailDesc" style="color: var(--text-secondary); font-size: 0.85rem; margin-bottom: 15px;">Receive bill due reminders via email.</p>
+                  <button id="dashboardEmailBtn" onclick="openEmailModal()" class="btn btn-primary" style="width: 100%; padding: 8px; border-radius: 6px; background: var(--primary); color: white; border: none; cursor: pointer; font-weight:600;">Add Email Address</button>
+                </div>
+              </div>
+
+              <div class="card-glass view-card" style="background: linear-gradient(135deg, hsla(243, 75%, 59%, 0.1) 0%, hsla(187, 85%, 45%, 0.05) 100%);">
+                <div class="view-card-header"><div class="view-card-title">Current Plan</div></div>
+                <div class="view-card-body">
+                  <h3 id="kpiPlan" style="margin-bottom: 5px;">TRIAL</h3>
+                  <p id="kpiTrialText" style="font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 15px;"><span id="kpiTrialDays">3</span> days remaining in trial.</p>
+                  <button id="btnUpgradePremium" onclick="openUpgradeModal()" class="btn btn-primary upgrade-prompt-btn" style="width: 100%; padding: 8px; border-radius: 6px; background: var(--primary); color: white; border: none; cursor: pointer;">Upgrade to Premium</button>
+                </div>
+              </div>
+
+              <div class="card-glass view-card">
+                <div class="view-card-header"><div class="view-card-title">Category Breakdown</div></div>
+                <div class="view-card-body" id="categoryBreakdown"></div>
+              </div>
+
+              <div class="card-glass view-card">
+                <div class="view-card-header"><div class="view-card-title">Quick Stats</div></div>
+                <div class="view-card-body analytics-checklist">
+                  <div class="checklist-item">
+                    <span>Total Tracked Bills</span>
+                    <strong id="statTotal">0</strong>
+                  </div>
+                  <div class="checklist-item">
+                    <span>On-Time Rate</span>
+                    <strong id="statOnTimeRate">100%</strong>
+                  </div>
+                  <div class="checklist-item">
+                    <span>Average Bill Size</span>
+                    <strong id="statAvgBill">₹0</strong>
+                  </div>
+                </div>
+              </div>
+
+              <div class="card-glass view-card" id="aiInsightsCard" style="display: none;">
+                <div class="view-card-header"><div class="view-card-title">AI Spending Insights</div></div>
+                <div class="view-card-body">
+                  <ul style="list-style: none; padding: 0; font-size: 0.85rem; color: var(--text-secondary); gap: 0.5rem; display: flex; flex-direction: column;">
+                    <li>✨ You could save ₹500 on subscriptions next month.</li>
+                    <li>✨ Telecom spending is up 15% from last month.</li>
+                  </ul>
+                </div>
+              </div>
+
+              <div class="card-glass view-card" id="prioritySupportCard" style="display: none; background: hsla(187, 85%, 45%, 0.1);">
+                <div class="view-card-header"><div class="view-card-title">Priority Support</div></div>
+                <div class="view-card-body">
+                  <p style="color: var(--text-secondary); font-size: 0.85rem;">You have 24/7 dedicated access to our premium support team.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- BILLS VIEW -->
+        <div id="view-bills" style="display: none;">
+          <div class="card-glass view-card">
+            <div class="view-card-header" style="display:flex; flex-direction:column; gap:8px; padding:1rem;">
+
+              <!-- Row 1: Search + Amount Range + Status Tabs + Category -->
+              <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                
+                <input type="text" id="searchInput" placeholder="Search bills..." oninput="filterBills()"
+                  style="padding:8px 12px; border:1px solid var(--border-light); border-radius:6px;
+                         background:var(--bg-secondary); color:var(--text-primary); flex:1; min-width:140px;">
+
+                <div id="searchHint" style="font-size:0.8rem; color:var(--text-secondary); display:none; width:100%;"></div>
+
+                <!-- Amount Range: keep as one unit, never split -->
+                <div style="display:flex; gap:4px; align-items:center; flex-shrink:0;">
+                  <input type="number" id="minAmountInput" placeholder="Min ₹" min="0"
+                    style="padding:7px 6px; width:75px; border:1px solid var(--border-light);
+                           border-radius:6px; background:var(--bg-secondary); color:var(--text-primary);">
+                  <span style="color:var(--text-secondary); font-size:0.85rem;">–</span>
+                  <input type="number" id="maxAmountInput" placeholder="Max ₹" min="0"
+                    style="padding:7px 6px; width:75px; border:1px solid var(--border-light);
+                           border-radius:6px; background:var(--bg-secondary); color:var(--text-primary);">
+                  <button onclick="applyAmountRange()"
+                    style="padding:7px 10px; border-radius:6px; background:var(--primary);
+                           color:white; border:none; cursor:pointer; font-weight:600; font-size:0.82rem; flex-shrink:0;">Go</button>
+                  <button onclick="clearAmountRange()"
+                    style="padding:7px 9px; border-radius:6px; background:var(--bg-tertiary);
+                           color:var(--text-secondary); border:1px solid var(--border-light); cursor:pointer; font-size:0.82rem; flex-shrink:0;">✕</button>
+                </div>
+
+                <!-- Status Tabs -->
+                <div style="display:flex; gap:4px; background:var(--bg-tertiary); padding:3px; border-radius:6px; flex-shrink:0;">
+                  <button class="filter-tab-btn active" onclick="setFilter('all', this)"
+                    style="padding:5px 10px; border:none; background:transparent; border-radius:4px; cursor:pointer; color:var(--text-secondary); font-size:0.82rem;">All</button>
+                  <button class="filter-tab-btn" onclick="setFilter('upcoming', this)"
+                    style="padding:5px 10px; border:none; background:transparent; border-radius:4px; cursor:pointer; color:var(--text-secondary); font-size:0.82rem;">Upcoming</button>
+                  <button class="filter-tab-btn" onclick="setFilter('paid', this)"
+                    style="padding:5px 10px; border:none; background:transparent; border-radius:4px; cursor:pointer; color:var(--text-secondary); font-size:0.82rem;">Paid</button>
+                  <button class="filter-tab-btn" onclick="setFilter('overdue', this)"
+                    style="padding:5px 10px; border:none; background:transparent; border-radius:4px; cursor:pointer; color:var(--text-secondary); font-size:0.82rem;">Overdue</button>
+                </div>
+
+                <!-- Category Dropdown -->
+                <select onchange="setCategoryFilter(this.value)" id="categoryFilter"
+                  style="padding:7px 8px; border:1px solid var(--border-light); border-radius:6px;
+                         background:var(--bg-secondary); color:var(--text-primary); flex-shrink:0;">
+                  <option value="all">All Categories</option>
+                  <option value="utilities">⚡ Utilities</option>
+                  <option value="housing">🏠 Housing</option>
+                  <option value="telecom">📡 Telecom</option>
+                  <option value="subscriptions">🎬 Subscriptions</option>
+                  <option value="credit_cards">💳 Credit Cards</option>
+                  <option value="insurance">🛡️ Insurance</option>
+                  <option value="loans">🏦 Loans / EMIs</option>
+                  <option value="others">📦 Others</option>
+                </select>
+
+              </div>
+
+              <!-- Row 2: Month Range (glued together) + hint + Upload Bill -->
+              <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                
+                <!-- Month range: wrapped in one non-breaking unit -->
+                <div style="display:flex; gap:6px; align-items:center; flex-shrink:0;">
+                  <select id="monthFilterFrom" onchange="setMonthFilter()"
+                    style="padding:7px 8px; border:1px solid var(--border-light); border-radius:6px;
+                           background:var(--bg-secondary); color:var(--text-primary);">
+                    <option value="">From Month</option>
+                    <option value="01">January</option>
+                    <option value="02">February</option>
+                    <option value="03">March</option>
+                    <option value="04">April</option>
+                    <option value="05">May</option>
+                    <option value="06">June</option>
+                    <option value="07">July</option>
+                    <option value="08">August</option>
+                    <option value="09">September</option>
+                    <option value="10">October</option>
+                    <option value="11">November</option>
+                    <option value="12">December</option>
+                  </select>
+                  <span style="color:var(--text-secondary); font-size:0.85rem; flex-shrink:0;">to</span>
+                  <select id="monthFilterTo" onchange="setMonthFilter()"
+                    style="padding:7px 8px; border:1px solid var(--border-light); border-radius:6px;
+                           background:var(--bg-secondary); color:var(--text-primary);">
+                    <option value="">To Month</option>
+                    <option value="01">January</option>
+                    <option value="02">February</option>
+                    <option value="03">March</option>
+                    <option value="04">April</option>
+                    <option value="05">May</option>
+                    <option value="06">June</option>
+                    <option value="07">July</option>
+                    <option value="08">August</option>
+                    <option value="09">September</option>
+                    <option value="10">October</option>
+                    <option value="11">November</option>
+                    <option value="12">December</option>
+                  </select>
+                </div>
+
+                <div id="amountRangeHint" style="font-size:0.8rem; color:var(--text-secondary); display:none; flex:1;"></div>
+
+                <button onclick="navigate('scan')" class="btn btn-primary"
+                  style="padding:8px 14px; border-radius:6px; background:var(--primary);
+                         color:white; border:none; cursor:pointer; margin-left:auto; flex-shrink:0;">
+                  📄 Upload Bill
+                </button>
+
+              </div>
+
+            </div>
+            <div class="view-card-body" id="billsListContainer" style="padding: 0;"></div>
+          </div>
+        </div>
+
+        <!-- INSIGHTS VIEW -->
+        <div id="view-insights" style="display: none; padding-bottom: 2rem;">
+          
+          <!-- HEADER SECTION -->
+          <div id="insightsHeaderContainer" class="card-glass view-card" style="margin-bottom: 1.5rem;">
+            <div class="view-card-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;">
+              <div>
+                <div class="view-card-title" style="font-size: 1.5rem; font-weight: 800; background: linear-gradient(135deg, var(--primary) 0%, var(--accent-cyan) 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">Insights & Reports</div>
+                <div class="view-card-subtitle" style="font-size: 0.9rem; color: var(--text-secondary); margin-top: 4px;">Premium financial analytics and AI-driven insights</div>
+              </div>
+              <div style="display:flex; gap:12px; align-items:center; flex-wrap:wrap;">
+                <select id="insightsDateFilter" onchange="generateInsightsReport()" style="padding:10px 16px; border:1px solid var(--border-light); border-radius:8px; background:var(--bg-secondary); color:var(--text-primary); font-weight:600; cursor:pointer; box-shadow:var(--shadow-sm); outline:none;">
+                  <option value="7days">Last 7 Days</option>
+                  <option value="30days">Last 30 Days</option>
+                  <option value="90days">Last 90 Days</option>
+                  <option value="6months">Last 6 Months</option>
+                  <option value="12months">Last 12 Months</option>
+                  <option value="all">All Time</option>
+                </select>
+                <button onclick="refreshInsightsData()" class="btn btn-secondary" style="padding:10px 16px; border-radius:8px; background:var(--bg-tertiary); color:var(--text-primary); border:1px solid var(--border-light); cursor:pointer; font-weight:600; display:flex; align-items:center; gap:6px;">
+                  <span>🔄</span> Refresh
+                </button>
+                <div style="display:flex; gap:6px; background:var(--bg-tertiary); padding:4px; border-radius:8px; border:1px solid var(--border-light);">
+                  <button onclick="exportInsightsCSV()" title="Export CSV" style="padding:6px 12px; border-radius:6px; background:transparent; color:var(--text-primary); border:none; cursor:pointer; font-weight:600;">CSV</button>
+                  <button onclick="exportInsightsExcel()" title="Export Excel" style="padding:6px 12px; border-radius:6px; background:transparent; color:var(--text-primary); border:none; cursor:pointer; font-weight:600;">Excel</button>
+                  <button onclick="exportInsightsPDF()" title="Export PDF" style="padding:6px 12px; border-radius:6px; background:var(--primary); color:white; border:none; cursor:pointer; font-weight:600; box-shadow:var(--shadow-sm);">PDF</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- EMPTY STATE -->
+          <div id="insightsEmptyState" class="card-glass view-card animate-fade-in" style="display:none; text-align:center; padding: 5rem 2rem; margin-bottom: 1.5rem;">
+            <div style="font-size:4rem; margin-bottom:1.5rem; color:var(--primary); opacity: 0.8;">📈</div>
+            <h3 style="color:var(--text-primary); margin-bottom:0.75rem; font-size:1.5rem; font-weight:800;">No billing data yet</h3>
+            <p style="color:var(--text-secondary); max-width: 400px; margin: 0 auto 2rem auto; line-height: 1.6;">Upload your first bill to unlock premium FinTech analytics, AI insights, and spending trends.</p>
+            <button onclick="navigate('scan')" class="btn btn-primary" style="padding:12px 24px; border-radius:8px; background:var(--primary); color:white; border:none; font-weight:700; cursor:pointer; box-shadow:var(--shadow-md);">Upload a Bill</button>
+          </div>
+
+          <!-- LOADING STATE -->
+          <div id="insightsLoadingState" class="card-glass view-card animate-fade-in" style="display:none; text-align:center; padding: 5rem 2rem; margin-bottom: 1.5rem;">
+            <div style="font-size:2.5rem; margin-bottom:1.5rem; animation: spin 1s linear infinite; display:inline-block; color:var(--primary);">⏳</div>
+            <h3 style="margin-bottom:0.5rem; color:var(--text-primary); font-weight:700;">Analyzing Data...</h3>
+            <p style="color:var(--text-secondary);">Generating premium financial insights...</p>
+          </div>
+
+          <!-- CONTENT CONTAINER -->
+          <div id="insightsContent" style="display:none;" class="animate-fade-in">
+            
+            <!-- KPI SECTION -->
+            <div class="kpi-grid" id="insightsKPIs" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:1.25rem; margin-bottom:1.5rem;">
+              <!-- Populated by JS -->
+            </div>
+
+            <!-- CHARTS ROW 1 -->
+            <div class="dashboard-grid" style="margin-bottom: 1.5rem;">
+              <div class="dashboard-main-col" style="flex:1.5;">
+                <div class="card-glass view-card" style="height:100%;">
+                  <div class="view-card-header"><div class="view-card-title">Spending Trend</div></div>
+                  <div class="view-card-body" style="height:320px; position:relative; padding-top:1rem;">
+                    <canvas id="insightsTrendChart"></canvas>
+                  </div>
+                </div>
+              </div>
+              <div class="dashboard-side-col" style="flex:1;">
+                <div class="card-glass view-card" style="height:100%;">
+                  <div class="view-card-header"><div class="view-card-title">Category Breakdown</div></div>
+                  <div class="view-card-body" style="display:flex; flex-direction:column; align-items:center; position:relative; height:320px; padding-top:1rem;">
+                    <div style="position:relative; width:100%; height:100%; display:flex; justify-content:center;">
+                      <canvas id="insightsCategoryChart"></canvas>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- CHARTS ROW 2 -->
+            <div class="dashboard-grid" style="margin-bottom: 1.5rem;">
+              <div class="dashboard-main-col" style="flex:1.5;">
+                <div class="card-glass view-card" style="height:100%;">
+                  <div class="view-card-header"><div class="view-card-title">Monthly Spending</div></div>
+                  <div class="view-card-body" style="height:280px; position:relative; padding-top:1rem;">
+                    <canvas id="insightsMonthlyChart"></canvas>
+                  </div>
+                </div>
+              </div>
+              <div class="dashboard-side-col" style="flex:1;">
+                <div class="card-glass view-card" style="height:100%;">
+                  <div class="view-card-header"><div class="view-card-title">Payment Status</div></div>
+                  <div class="view-card-body" id="insightsPaymentStatusBody" style="display:flex; flex-direction:column; justify-content:center; height:280px;">
+                    <!-- Populated by JS -->
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- TOP ENTITIES ROW -->
+            <div class="dashboard-grid" style="margin-bottom: 1.5rem;">
+              <div class="dashboard-main-col" style="flex:1;">
+                <div class="card-glass view-card" style="height:100%;">
+                  <div class="view-card-header"><div class="view-card-title">Top Categories</div></div>
+                  <div class="view-card-body" id="insightsTopCategoriesBody" style="display:flex; flex-direction:column; gap:1rem;">
+                    <!-- Populated by JS -->
+                  </div>
+                </div>
+              </div>
+              <div class="dashboard-main-col" style="flex:1;">
+                <div class="card-glass view-card" style="height:100%;">
+                  <div class="view-card-header"><div class="view-card-title">Top Vendors</div></div>
+                  <div class="view-card-body merchant-list" id="insightsTopVendorsBody" style="display:flex; flex-direction:column; gap:1rem;">
+                    <!-- Populated by JS -->
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- INTELLIGENCE ROW -->
+            <div class="dashboard-grid" style="margin-bottom: 1.5rem;">
+              <div class="dashboard-main-col" style="flex:1;">
+                <div class="card-glass view-card" style="height:100%;">
+                  <div class="view-card-header" style="display:flex; align-items:center; gap:8px;">
+                    <span style="font-size:1.2rem;">✨</span>
+                    <div class="view-card-title">AI Insights</div>
+                  </div>
+                  <div class="view-card-body">
+                    <div class="insights-ai-list" id="insightsAIBody" style="display:flex; flex-direction:column; gap:1rem;">
+                      <!-- Populated by JS -->
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="dashboard-main-col" style="flex:1;">
+                <div class="card-glass view-card" style="height:100%; border: 1px solid var(--accent-cyan); background: linear-gradient(180deg, var(--bg-secondary) 0%, hsla(187, 85%, 45%, 0.03) 100%);">
+                  <div class="view-card-header" style="display:flex; align-items:center; gap:8px;">
+                    <span style="font-size:1.2rem;">💡</span>
+                    <div class="view-card-title">Savings Opportunities</div>
+                  </div>
+                  <div class="view-card-body analytics-checklist" id="insightsSavingsBody" style="display:flex; flex-direction:column; gap:0.75rem;">
+                    <!-- Populated by JS -->
+                  </div>
+                </div>
+              </div>
+              <div class="dashboard-side-col" style="flex:1;">
+                <div class="card-glass view-card" style="height:100%;">
+                  <div class="view-card-header"><div class="view-card-title">Upcoming Bills Timeline</div></div>
+                  <div class="view-card-body">
+                    <div class="timeline-container" id="insightsTimelineBody" style="display:flex; flex-direction:column; gap:1rem; position:relative; padding-left:1rem; border-left:2px solid var(--border-light);">
+                      <!-- Populated by JS -->
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- HEATMAP ROW -->
+            <div class="dashboard-grid" style="margin-bottom: 1.5rem;">
+              <div class="dashboard-main-col" style="flex:1;">
+                <div class="card-glass view-card" style="height:100%;">
+                  <div class="view-card-header"><div class="view-card-title">Spending Intensity Heatmap</div></div>
+                  <div class="view-card-body">
+                     <div class="heatmap-container" id="insightsHeatmapBody" style="overflow-x:auto; padding-bottom:10px;">
+                        <!-- Populated by JS -->
+                     </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- SPENDING TABLE -->
+            <div class="card-glass view-card" style="margin-bottom: 1.5rem;">
+              <div class="view-card-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;">
+                <div class="view-card-title">Spending Log</div>
+                <div style="display:flex; gap:10px; align-items:center;">
+                  <input type="text" id="insightsTableSearch" placeholder="Search bills..." onkeyup="renderSpendingTable()" style="padding:8px 12px; border:1px solid var(--border-light); border-radius:6px; background:var(--bg-secondary); color:var(--text-primary); font-size:0.9rem; outline:none; min-width:200px;">
+                </div>
+              </div>
+              <div class="view-card-body" style="overflow-x:auto; padding:0;">
+                <table class="table-modern" style="width:100%; border-collapse:collapse; min-width:700px;">
+                  <thead style="background:var(--bg-tertiary); border-bottom:1px solid var(--border-light); text-align:left;">
+                    <tr>
+                      <th style="padding:12px 16px; font-weight:600; color:var(--text-secondary); font-size:0.85rem; cursor:pointer;" onclick="setInsightsTableSort('vendor')">Vendor ↕</th>
+                      <th style="padding:12px 16px; font-weight:600; color:var(--text-secondary); font-size:0.85rem; cursor:pointer;" onclick="setInsightsTableSort('category')">Category ↕</th>
+                      <th style="padding:12px 16px; font-weight:600; color:var(--text-secondary); font-size:0.85rem; cursor:pointer;" onclick="setInsightsTableSort('dueDate')">Due Date ↕</th>
+                      <th style="padding:12px 16px; font-weight:600; color:var(--text-secondary); font-size:0.85rem; cursor:pointer;" onclick="setInsightsTableSort('status')">Status ↕</th>
+                      <th style="padding:12px 16px; font-weight:600; color:var(--text-secondary); font-size:0.85rem; text-align:right; cursor:pointer;" onclick="setInsightsTableSort('amount')">Amount ↕</th>
+                    </tr>
+                  </thead>
+                  <tbody id="insightsTableBody">
+                    <!-- Populated by JS -->
+                  </tbody>
+                </table>
+                <div id="insightsTablePagination" style="display:flex; justify-content:flex-end; align-items:center; padding:12px 16px; gap:10px; border-top:1px solid var(--border-light);">
+                   <!-- Populated by JS -->
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- SCAN VIEW (Improved Premium Experience) -->
+        <div id="view-scan" style="display: none;">
+          <!-- 1. Upload & OCR Progress Section -->
+          <div id="scanUploadSection" style="max-width: 800px; margin: 0 auto; padding-top: 2rem;">
+            <div class="card-glass view-card" style="margin-bottom: 2rem;">
+              <div class="view-card-header">
+                <div class="view-card-title">Upload Bill</div>
+                <div class="view-card-subtitle">Drop your bill here for AI extraction</div>
+              </div>
+              <div class="view-card-body" style="display:flex; flex-direction:column; justify-content:center; text-align:center; padding: 3rem;">
+                <!-- Enhanced Drag & Drop Zone -->
+                <div id="emailBanner" style="display: none; background: hsla(210, 100%, 50%, 0.1); color: var(--accent-cyan); border: 1px solid var(--accent-cyan); padding: 1rem; border-radius: var(--radius-md); margin-bottom: 1.5rem; text-align: left; font-size: 0.9rem; font-weight: 500;">
+                  📧 Add an email address to receive email reminders.
+                </div>
+                <div id="dropZone" style="border: 2px dashed var(--primary); border-radius: var(--radius-lg); padding: 4rem 2rem; background: var(--primary-glow); position: relative; transition: var(--transition); cursor: pointer;" ondragover="event.preventDefault(); this.style.borderColor='var(--accent-cyan)'; this.style.background='hsla(187, 85%, 45%, 0.1)';" ondragleave="this.style.borderColor='var(--primary)'; this.style.background='var(--primary-glow)';" ondrop="this.style.borderColor='var(--primary)'; this.style.background='var(--primary-glow)'; handleDrop(event);">
+                  <div style="font-size: 3rem; margin-bottom: 1rem; color: var(--primary);">📄</div>
+                  <h3 style="font-size: 1.25rem; font-weight: 700; color: var(--text-primary); margin-bottom: 0.5rem;">Drop your bills here</h3>
+                  <p style="color: var(--text-secondary); margin-bottom: 1.5rem;">Supports multiple PDFs and Images &bull; Maximum 20 files (10MB each)</p>
+                  
+                  <input type="file" id="fileInput" multiple accept=".pdf,.png,.jpg,.jpeg" style="display:none;" onchange="handleFileSelect(event)">
+                  <input type="file" id="cameraInput" accept="image/*" capture="environment" style="display:none;" onchange="handleCameraCapture(event)">
+                  <button onclick="document.getElementById('fileInput').click()" style="padding: 10px 24px; border-radius: 8px; background: var(--primary); color: white; border: none; font-weight: 600; font-size: 1rem; cursor: pointer; box-shadow: var(--shadow-md);">Browse Files</button>
+                  <button onclick="openCamera()" style="padding: 10px 24px; border-radius: 8px; background: transparent; color: var(--primary); border: 2px solid var(--primary); font-weight: 600; font-size: 1rem; cursor: pointer; margin-left: 12px;">📷 Take Photo</button>
+                </div>
+                
+                <!-- Upload Errors Card -->
+                <div id="uploadErrorCard" class="card-glass view-card" style="display: none; margin-top: 1.5rem; text-align: left; padding: 1.5rem; border: 2px solid var(--danger); background: hsla(0, 84%, 60%, 0.06); box-shadow: 0 8px 32px rgba(239, 68, 68, 0.12); transition: var(--transition);">
+                  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; border-bottom: 1px solid rgba(239, 68, 68, 0.25); padding-bottom: 0.75rem;">
+                    <div style="display: flex; align-items: center; gap: 0.5rem; font-weight: 800; font-size: 1.15rem; color: var(--danger);">
+                      <span style="font-size: 1.3rem;">⚠</span>
+                      <span>Upload Errors</span>
+                    </div>
+                    <button type="button" id="uploadErrorClose" style="background: transparent; border: none; font-size: 1.4rem; color: var(--text-secondary); cursor: pointer; padding: 0 4px; line-height: 1; transition: var(--transition);" title="Close">&times;</button>
+                  </div>
+                  <div id="uploadAllInvalidMsg" style="display: none; text-align: center; font-weight: 600; font-size: 0.95rem; color: var(--text-primary); background: hsla(0, 84%, 60%, 0.12); border-radius: var(--radius-md); padding: 0.75rem 1rem; margin-bottom: 1rem;">
+                    No valid files were found. Please check the requirements and try uploading again.
+                  </div>
+                  <div id="uploadErrorItemsList" style="display: flex; flex-direction: column; gap: 0.65rem; max-height: 250px; overflow-y: auto; margin-bottom: 1.25rem;"></div>
+                  <div style="display: flex; justify-content: flex-end;">
+                    <button type="button" id="uploadErrorDismiss" style="padding: 8px 20px; border-radius: 8px; background: var(--danger); color: white; border: none; font-weight: 700; font-size: 0.9rem; cursor: pointer; box-shadow: var(--shadow-sm); transition: var(--transition);">
+                      Dismiss
+                    </button>
+                  </div>
+                </div>
+
+                <!-- OCR Progress Card -->
+                <div id="ocrProgress" class="card-glass view-card" style="display: none; margin-top: 1.5rem; text-align: left; padding: 1.5rem;">
+                  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.75rem; font-weight:700; font-size:1rem;">
+                    <span id="ocrStatusText" style="color: var(--primary);">Processing files...</span>
+                    <span id="ocrPercentText" style="color: var(--accent-cyan); font-weight:800;">0%</span>
+                  </div>
+                  <div style="height: 10px; background: var(--border-light); border-radius: 5px; overflow: hidden; box-shadow: inset 0 1px 2px rgba(0,0,0,0.1); margin-bottom: 1rem;">
+                    <div id="progressFill" style="height: 100%; width: 0%; background: linear-gradient(90deg, var(--primary) 0%, var(--accent-cyan) 100%); border-radius: 5px; transition: width 0.3s ease;"></div>
+                  </div>
+                  <div id="batchOcrStatusList" style="display:flex; flex-direction:column; gap:0.4rem; max-height:180px; overflow-y:auto; border-top:1px solid var(--border-light); padding-top:0.75rem;"></div>
+                </div>
+                
+                <div id="batchUploadQueueCard" style="display:none;">
+                    <span id="queueTotalCount">0</span>
+                    <button id="btnExtractBatch"></button>
+                    <div id="batchQueueList"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 2. Batch Review Section -->
+          <div id="batchReviewSection" style="display: none; height: calc(100vh - 120px); gap: 1.5rem; padding: 1rem 2rem;">
+            
+            <!-- Left Sidebar (Bills List) -->
+            <div style="flex: 0 0 280px; display: flex; flex-direction: column;">
+              <div id="batchExtractedSidebar" class="card-glass view-card" style="display: block; padding: 1.25rem; height: 100%; display: flex; flex-direction: column;">
+                <div class="view-card-header" style="margin-bottom: 0.75rem; border-bottom: 1px solid var(--border-light); padding-bottom: 0.5rem; flex-shrink: 0;">
+                  <div class="view-card-title" style="font-size: 1.05rem;">Bills (<span id="extractedTotalCount">0</span>)</div>
+                </div>
+                <div id="batchExtractedList" style="display: flex; flex-direction: column; gap: 0.5rem; overflow-y: auto; flex: 1; padding-right: 4px;"></div>
+              </div>
+            </div>
+
+            <!-- Center (Preview) -->
+            <div style="flex: 1.5; display: flex; flex-direction: column;">
+              <div class="card-glass view-card" style="height: 100%; padding: 1rem; display: flex; flex-direction: column;">
+                <div style="font-weight: 700; margin-bottom: 1rem; color: var(--text-primary); flex-shrink: 0;">Document Preview</div>
+                <div id="filePreview" style="position: relative; display: flex; align-items: center; justify-content: center; border-radius: var(--radius-md); overflow: hidden; border: 1px solid var(--border-light); background: var(--bg-secondary); flex: 1;">
+                  <!-- Scan laser line injected here by JS if needed -->
+                </div>
+              </div>
+            </div>
+
+            <!-- Right Panel (Form) -->
+            <div style="flex: 0 0 350px; display: flex; flex-direction: column;">
+              <div class="card-glass view-card" style="height: 100%; display: flex; flex-direction: column;">
+                <div class="view-card-header" style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-light); padding-bottom: 0.75rem; margin-bottom: 1rem; flex-shrink: 0;">
+                  <div class="view-card-title">Extracted Details</div>
+                  
+                  <!-- Navigation Between Bills -->
+                  <div id="batchNavControls" style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.85rem; font-weight: 600;">
+                    <button type="button" id="btnPrevBill" onclick="navigateBatchBill(-1)" style="padding: 4px 8px; border-radius: 4px; border: 1px solid var(--border-light); background: var(--bg-tertiary); color: var(--text-primary); cursor: pointer;">&larr; Prev</button>
+                    <span><span id="activeBillNumber">1</span>/<span id="totalBillsCount">1</span></span>
+                    <button type="button" id="btnNextBill" onclick="navigateBatchBill(1)" style="padding: 4px 8px; border-radius: 4px; border: 1px solid var(--border-light); background: var(--bg-tertiary); color: var(--text-primary); cursor: pointer;">Next &rarr;</button>
+                  </div>
+                </div>
+                
+                <div class="view-card-body" style="overflow-y: auto; flex: 1; padding-right: 8px;">
+                  <div id="ocrFailedAlert" style="display: none; background: hsla(0, 84%, 60%, 0.1); border-left: 4px solid var(--danger); padding: 0.75rem; border-radius: 4px; margin-bottom: 1rem;">
+                    <div style="font-weight: 700; color: var(--danger); font-size: 0.9rem;">⚠ OCR Failed</div>
+                    <div style="font-size: 0.8rem; color: var(--text-secondary); margin-top: 0.25rem;">Please enter bill details manually.</div>
+                  </div>
+                  
+                  <form id="billForm" onsubmit="saveCurrentBill(event)">
+                    <div style="display:flex; flex-direction:column; gap:1rem;">
+                      <div>
+                        <label style="display:block; font-size:0.8rem; font-weight:600; margin-bottom:0.25rem;">Vendor Name</label>
+                        <input type="text" id="f-vendor" required style="width:100%; padding:10px; border:1px solid var(--border-light); border-radius:6px; background:var(--bg-primary); color:var(--text-primary); font-size:0.95rem;">
+                      </div>
+                      <div>
+                        <label style="display:block; font-size:0.8rem; font-weight:600; margin-bottom:0.25rem;">Bill Name</label>
+                        <input type="text" id="f-name" required style="width:100%; padding:10px; border:1px solid var(--border-light); border-radius:6px; background:var(--bg-primary); color:var(--text-primary); font-size:0.95rem;">
+                      </div>
+                      <div>
+                        <label style="display:block; font-size:0.8rem; font-weight:600; margin-bottom:0.25rem;">Amount</label>
+                        <input type="number" id="f-amount" step="0.01" required style="width:100%; padding:10px; border:1px solid var(--border-light); border-radius:6px; background:var(--bg-primary); color:var(--text-primary); font-size:0.95rem;">
+                      </div>
+                      <div>
+                        <label style="display:block; font-size:0.8rem; font-weight:600; margin-bottom:0.25rem;">Due Date</label>
+                        <input type="date" id="f-dueDate" required style="width:100%; padding:10px; border:1px solid var(--border-light); border-radius:6px; background:var(--bg-primary); color:var(--text-primary); font-size:0.95rem;">
+                      </div>
+                      <div>
+                        <label style="display:block; font-size:0.8rem; font-weight:600; margin-bottom:0.25rem;">Category</label>
+                        <select id="f-category" style="width:100%; padding:10px; border:1px solid var(--border-light); border-radius:6px; background:var(--bg-primary); color:var(--text-primary); font-size:0.95rem;">
+                          <option value="utilities">Utilities</option>
+                          <option value="housing">Housing</option>
+                          <option value="telecom">Telecom</option>
+                          <option value="subscriptions">Subscriptions</option>
+                          <option value="credit_cards">Credit Cards</option>
+                          <option value="insurance">Insurance</option>
+                          <option value="loans">Loans / EMIs</option>
+                          <option value="others">Others</option>
+                        </select>
+                      </div>
+                    </div>
+                  </form>
+                </div>
+                
+                <div style="padding-top: 1rem; border-top: 1px solid var(--border-light); flex-shrink: 0; display: flex; flex-direction: column; gap: 0.75rem;">
+                    <button type="button" class="btn btn-primary" id="btnSaveCurrent" onclick="saveCurrentBill(event)" style="width: 100%; padding: 12px; border-radius: 8px; background: linear-gradient(135deg, var(--primary) 0%, var(--accent-purple) 100%); color: white; border: none; font-weight: 700; font-size: 0.95rem; cursor: pointer; box-shadow: var(--shadow-md);">
+                      Save Current Bill
+                    </button>
+                    <button type="button" class="btn btn-secondary" id="btnSaveAll" onclick="saveAllBills(event)" style="width: 100%; padding: 12px; border-radius: 8px; background: var(--bg-tertiary); color: var(--text-primary); border: 1px solid var(--border-light); font-weight: 700; font-size: 0.95rem; cursor: pointer; box-shadow: var(--shadow-sm);">
+                      Save All Bills
+                    </button>
+                    <button type="button" class="btn btn-secondary" id="btnCancelBill" onclick="openCancelModal()" style="width: 100%; padding: 12px; border-radius: 8px; background: transparent; color: var(--danger, #ef4444); border: 1px solid var(--danger, #ef4444); font-weight: 700; font-size: 0.95rem; cursor: pointer; box-shadow: var(--shadow-sm);">
+                      Remove Bill
+                    </button>
+                </div>
+              </div>
+            </div>
+            
+          </div>
+          
+          <!-- Success Summary Card -->
+          <div id="batchSuccessSummaryCard" class="card-glass view-card" style="display: none; max-width: 600px; margin: 2rem auto; text-align: center; padding: 3rem; border: 2px solid var(--accent-green); background: hsla(150, 80%, 40%, 0.05);">
+             <div style="font-size: 4rem; margin-bottom: 1rem;">✅</div>
+             <h3 id="summaryTitleText" style="font-size: 1.5rem; font-weight: 800; margin-bottom: 1rem; color: var(--accent-green);">Bills Saved Successfully</h3>
+             <div id="summaryItemsList" style="display: none;"></div>
+             <div style="display: flex; justify-content: center; gap: 1rem; margin-top: 2rem;">
+               <button type="button" onclick="resetBatchUpload()" style="padding: 10px 24px; border-radius: 8px; background: transparent; color: var(--primary); border: 2px solid var(--primary); font-weight: 700; font-size: 0.95rem; cursor: pointer;">
+                 Upload More
+               </button>
+               <button type="button" onclick="navigate('dashboard')" style="padding: 10px 24px; border-radius: 8px; background: var(--primary); color: white; border: none; font-weight: 700; font-size: 0.95rem; cursor: pointer; box-shadow: var(--shadow-md);">
+                 Go to Dashboard
+               </button>
+             </div>
+          </div>
+
+        </div>
+        
+        <!-- CALENDAR VIEW -->
+        <div id="view-calendar" style="display: none;">
+          <div class="dashboard-grid">
+            <div class="dashboard-main-col" style="flex:2;">
+              <div class="card-glass view-card">
+                <div class="view-card-header" style="display:flex; justify-content:space-between; align-items:center;">
+                  <button onclick="prevMonth()" style="padding:5px 10px; border:none; background:var(--bg-tertiary); border-radius:4px; cursor:pointer;">◀</button>
+                  <h3 id="calMonthLabel" style="font-size: 1.1rem; margin:0;"></h3>
+                  <button onclick="nextMonth()" style="padding:5px 10px; border:none; background:var(--bg-tertiary); border-radius:4px; cursor:pointer;">▶</button>
+                </div>
+                <div class="view-card-body">
+                  <div style="display:grid; grid-template-columns:repeat(7, 1fr); gap:10px; text-align:center; font-weight:600; font-size:0.8rem; margin-bottom:10px; color:var(--text-secondary);">
+                    <div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div>
+                  </div>
+                  <div id="calGrid" style="display:grid; grid-template-columns:repeat(7, 1fr); gap:10px; grid-auto-rows: 80px;"></div>
+                </div>
+              </div>
+            </div>
+            <div class="dashboard-side-col" style="flex:1;">
+              <div class="card-glass view-card" style="height: 100%;">
+                <div class="view-card-header"><div class="view-card-title">Schedule</div></div>
+                <div class="view-card-body" id="calDayDetail">
+                  <div class="empty-state-view" style="padding: 2rem 0; text-align:center;">
+                    <div style="font-size: 2rem; margin-bottom: 0.5rem;">📅</div>
+                    <p style="color:var(--text-muted); font-size:0.9rem;">Select a date to view bills.</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SETTINGS VIEW -->
+        <div id="view-settings" style="display: none;">
+          <div class="card-glass view-card" style="max-width: 600px; margin: 0 auto;">
+            <div class="view-card-header"><div class="view-card-title">Preferences</div></div>
+            <div class="view-card-body" style="display:flex; flex-direction:column; gap:1.5rem;">
+              <div>
+                <label style="display:block; font-weight:600; margin-bottom:0.5rem;">Currency Symbol</label>
+                <select id="currencyPref" style="width:100%; padding:10px; border:1px solid var(--border-light); border-radius:6px; background:var(--bg-primary); color:var(--text-primary);">
+                  <option value="₹">₹ (INR)</option>
+                  <option value="$">$ (USD)</option>
+                  <option value="€">€ (EUR)</option>
+                  <option value="£">£ (GBP)</option>
+                </select>
+              </div>
+              <div>
+                <label style="display:block; font-weight:600; margin-bottom:0.5rem;">Reminder Days Before Due</label>
+                <input type="number" id="reminderPref" value="3" style="width:100%; padding:10px; border:1px solid var(--border-light); border-radius:6px; background:var(--bg-primary); color:var(--text-primary);">
+              </div>
+              <div>
+                <label style="display:flex; align-items:center; gap:10px; font-weight:600; cursor:pointer;">
+                  <input type="checkbox" id="toggleOverdue" style="width:18px; height:18px;">
+                  Show Overdue Alerts in Navbar
+                </label>
+              </div>
+              <div>
+                <label style="display:flex; align-items:center; gap:10px; font-weight:600; cursor:pointer;">
+                  <input type="checkbox" id="toggleRecurring" style="width:18px; height:18px;">
+                  Auto-create recurring bills next month
+                </label>
+              </div>
+              <div>
+                <label style="display:flex; align-items:center; gap:10px; font-weight:600; cursor:pointer;" id="emailToggleLabel">
+                  <input type="checkbox" id="toggleEmail" style="width:18px; height:18px;" onchange="toggleEmailNotifications()">
+                  Enable Email Notifications
+                </label>
+                <span id="emailToggleMessage" style="color:var(--text-secondary); font-size:0.85rem; display:none;">Add an email address to receive email reminders.</span>
+              </div>
+              <div style="border-top:1px solid var(--border-light); padding-top:1.5rem; display:flex; gap:10px;">
+                <button onclick="savePref()" class="btn btn-primary" style="padding:10px 20px; border-radius:6px; background:var(--primary); color:white; border:none; cursor:pointer; font-weight:600;">Save Preferences</button>
+                <button onclick="exportData()" class="btn" style="padding:10px 20px; border-radius:6px; background:var(--bg-tertiary); color:var(--text-primary); border:1px solid var(--border-light); cursor:pointer;">Export CSV</button>
+              </div>
+
+            </div>
+          </div>
+        </div>
+
+        <!-- ACCOUNT VIEW -->
+        <div id="view-account" style="display: none;">
+          <div class="card-glass view-card" style="max-width: 600px; margin: 0 auto;">
+            <div class="view-card-header"><div class="view-card-title">My Profile</div></div>
+            <div class="view-card-body" style="display:flex; flex-direction:column; gap:1.5rem;">
+              <div style="display:flex; gap:1.5rem; align-items:center;">
+                <div style="width:80px; height:80px; border-radius:50%; background:linear-gradient(135deg, var(--primary) 0%, var(--accent-cyan) 100%); color:white; display:flex; align-items:center; justify-content:center; font-size:2rem; font-weight:700;">U</div>
+                <div>
+                  <h2 id="accountName" style="margin-bottom:0.25rem;">User</h2>
+                  <p id="accountEmail" style="color:var(--text-secondary); margin-bottom:0.25rem;">user@example.com</p>
+                  <p style="font-size:0.8rem; color:var(--text-muted);">Joined <span id="accountJoined">Date</span></p>
+                </div>
+              </div>
+
+              <div style="background:var(--bg-tertiary); padding:1.5rem; border-radius:var(--radius-md); border:1px solid var(--border-light);">
+                <h3 style="margin-bottom:1rem; font-size:1.1rem;">Subscription Details</h3>
+                <div style="display:flex; justify-content:space-between; margin-bottom:0.5rem;">
+                  <span style="color:var(--text-secondary);">User ID:</span>
+                  <strong id="accountShortUid" style="color:var(--primary); letter-spacing:0.05em;">—</strong>
+                </div>
+                <div style="display:flex; justify-content:space-between; margin-bottom:0.5rem;">
+                  <span style="color:var(--text-secondary);">Current Plan:</span>
+                  <strong id="accountPlan">TRIAL</strong>
+                </div>
+                <div style="display:flex; justify-content:space-between; margin-bottom:1.5rem;">
+                  <span style="color:var(--text-secondary);">Credits Remaining:</span>
+                  <strong id="accountCredits">20 scans</strong>
+                </div>
+                <button onclick="openUpgradeModal()" class="btn btn-primary" style="width:100%; padding:10px; border-radius:6px; background:var(--primary); color:white; border:none; cursor:pointer; font-weight:600;">Manage Subscription</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+      <div class="trial-watermark">Trial Version</div>
+    </main>
+  </div>
+
+  <!-- MODALS -->
+  <div id="modalOverlay" class="modal-overlay" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.5); backdrop-filter:blur(4px); z-index:1000; align-items:center; justify-content:center;">
+    <div class="card-glass" style="width:100%; max-width:500px; padding:2rem; margin:1rem;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1.5rem;">
+        <h2 id="modalTitle">Edit Bill Details</h2>
+        <button onclick="closeAddModal()" style="background:none; border:none; font-size:1.5rem; cursor:pointer; color:var(--text-secondary);">×</button>
+      </div>
+      <form id="modalForm" onsubmit="saveModalBill(event)">
+        <input type="hidden" id="m-id">
+        <div style="display:flex; flex-direction:column; gap:1rem;">
+          <div>
+            <label style="display:block; font-size:0.8rem; font-weight:600; margin-bottom:0.25rem;">Vendor Name</label>
+            <input type="text" id="m-vendor" style="width:100%; padding:10px; border:1px solid var(--border-light); border-radius:6px; background:var(--bg-primary); color:var(--text-primary);">
+          </div>
+          <div>
+            <label style="display:block; font-size:0.8rem; font-weight:600; margin-bottom:0.25rem;">Bill Name</label>
+            <input type="text" id="m-name" required style="width:100%; padding:10px; border:1px solid var(--border-light); border-radius:6px; background:var(--bg-primary); color:var(--text-primary);">
+          </div>
+          <div>
+            <label style="display:block; font-size:0.8rem; font-weight:600; margin-bottom:0.25rem;">Amount</label>
+            <input type="number" id="m-amount" step="0.01" required style="width:100%; padding:10px; border:1px solid var(--border-light); border-radius:6px; background:var(--bg-primary); color:var(--text-primary);">
+          </div>
+          <div>
+            <label style="display:block; font-size:0.8rem; font-weight:600; margin-bottom:0.25rem;">Due Date</label>
+            <input type="date" id="m-dueDate" required style="width:100%; padding:10px; border:1px solid var(--border-light); border-radius:6px; background:var(--bg-primary); color:var(--text-primary);">
+          </div>
+          <div style="display:flex; gap:1rem;">
+            <div style="flex:1;">
+              <label style="display:block; font-size:0.8rem; font-weight:600; margin-bottom:0.25rem;">Category</label>
+              <select id="m-category" style="width:100%; padding:10px; border:1px solid var(--border-light); border-radius:6px; background:var(--bg-primary); color:var(--text-primary);">
+                <option value="utilities">Utilities</option>
+                <option value="housing">Housing</option>
+                <option value="telecom">Telecom</option>
+                <option value="subscriptions">Subscriptions</option>
+                <option value="credit_cards">Credit Cards</option>
+                <option value="insurance">Insurance</option>
+                <option value="loans">Loans / EMIs</option>
+                <option value="others">Others</option>
+              </select>
+            </div>
+            <div style="flex:1;">
+              <label style="display:block; font-size:0.8rem; font-weight:600; margin-bottom:0.25rem;">Frequency</label>
+              <select id="m-frequency" style="width:100%; padding:10px; border:1px solid var(--border-light); border-radius:6px; background:var(--bg-primary); color:var(--text-primary);">
+                <option value="onetime">One-time</option>
+                <option value="monthly">Monthly</option>
+                <option value="quarterly">Quarterly</option>
+                <option value="yearly">Yearly</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <label style="display:block; font-size:0.8rem; font-weight:600; margin-bottom:0.25rem;">Notes</label>
+            <textarea id="m-notes" rows="2" style="width:100%; padding:10px; border:1px solid var(--border-light); border-radius:6px; background:var(--bg-primary); color:var(--text-primary);"></textarea>
+          </div>
+          <button type="submit" style="padding:12px; border-radius:8px; background:var(--primary); color:white; border:none; font-weight:600; cursor:pointer;">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="upgradeOverlay" class="modal-overlay" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.7); backdrop-filter:blur(8px); z-index:1000; align-items:center; justify-content:center;" onclick="closeUpgradeModal(event)">
+    <div class="card-glass" style="width:100%; max-width:800px; padding:3rem; margin:1rem; text-align:center;" onclick="event.stopPropagation()">
+      <h2 style="font-size:2rem; margin-bottom:0.5rem; background:linear-gradient(135deg, var(--primary) 0%, var(--accent-cyan) 100%); -webkit-background-clip:text; -webkit-text-fill-color:transparent;">Upgrade to Premium</h2>
+      <p style="color:var(--text-secondary); margin-bottom:2.5rem;">Unlock unlimited AI scans and advanced analytics.</p>
+      
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:1.5rem;">
+        <!-- Starter Plan -->
+        <div id="tier-starter" style="padding:2rem; border:1px solid var(--border-light); border-radius:var(--radius-md); background:var(--bg-primary);">
+          <h3 style="font-size:1.25rem; margin-bottom:0.5rem;">Starter</h3>
+          <div style="font-size:2.5rem; font-weight:800; margin-bottom:1.5rem;">$9<span style="font-size:1rem; color:var(--text-muted); font-weight:400;">/mo</span></div>
+          <ul style="list-style:none; padding:0; text-align:left; margin-bottom:2rem; font-size:0.9rem; color:var(--text-secondary); line-height:1.8;">
+            <li>✅ 50 AI Scans</li>
+            <li>✅ Basic Analytics</li>
+            <li>❌ Priority Support</li>
+          </ul>
+          <button onclick="startCheckout('starter')" class="btn" style="width:100%; padding:10px; border-radius:6px; border:1px solid var(--primary); background:transparent; color:var(--primary); font-weight:600; cursor:pointer;">Choose Starter</button>
+        </div>
+        
+        <!-- Professional Plan -->
+        <div id="tier-professional" style="padding:2rem; border:2px solid var(--primary); border-radius:var(--radius-md); background:var(--bg-primary); position:relative; transform:scale(1.05); box-shadow:var(--shadow-lg);">
+          <div style="position:absolute; top:-12px; left:50%; transform:translateX(-50%); background:var(--primary); color:white; padding:4px 12px; border-radius:12px; font-size:0.75rem; font-weight:700;">MOST POPULAR</div>
+          <h3 style="font-size:1.25rem; margin-bottom:0.5rem;">Professional</h3>
+          <div style="font-size:2.5rem; font-weight:800; margin-bottom:1.5rem;">$19<span style="font-size:1rem; color:var(--text-muted); font-weight:400;">/mo</span></div>
+          <ul style="list-style:none; padding:0; text-align:left; margin-bottom:2rem; font-size:0.9rem; color:var(--text-secondary); line-height:1.8;">
+            <li>✅ 100 AI Scans</li>
+            <li>✅ Advanced Analytics</li>
+            <li>✅ Priority Support</li>
+          </ul>
+          <button onclick="startCheckout('professional')" class="btn btn-primary" style="width:100%; padding:10px; border-radius:6px; border:none; background:var(--primary); color:white; font-weight:600; cursor:pointer;">Choose Pro</button>
+        </div>
+        
+        <!-- Business Plan -->
+        <div id="tier-business" style="padding:2rem; border:1px solid var(--border-light); border-radius:var(--radius-md); background:var(--bg-primary);">
+          <h3 style="font-size:1.25rem; margin-bottom:0.5rem;">Business</h3>
+          <div style="font-size:2.5rem; font-weight:800; margin-bottom:1.5rem;">$49<span style="font-size:1rem; color:var(--text-muted); font-weight:400;">/mo</span></div>
+          <ul style="list-style:none; padding:0; text-align:left; margin-bottom:2rem; font-size:0.9rem; color:var(--text-secondary); line-height:1.8;">
+            <li>✅ Unlimited Scans</li>
+            <li>✅ Custom Reports</li>
+            <li>✅ 24/7 Support</li>
+          </ul>
+          <button onclick="startCheckout('business')" class="btn" style="width:100%; padding:10px; border-radius:6px; border:1px solid var(--primary); background:transparent; color:var(--primary); font-weight:600; cursor:pointer;">Choose Business</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="demoPaymentsOverlay" class="modal-overlay" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.6); backdrop-filter:blur(5px); z-index:1100; align-items:center; justify-content:center;" onclick="closeDemoPaymentsModal(event)">
+    <div class="card-glass" style="width:100%; max-width:400px; padding:2rem; text-align:center;" onclick="event.stopPropagation()">
+      <div style="font-size:3rem; margin-bottom:1rem;">💳</div>
+      <h3 style="font-size:1.25rem; margin-bottom:1rem;">Payments Unavailable</h3>
+      <p style="color:var(--text-secondary); margin-bottom:2rem; font-size:0.95rem;">Payments are currently unavailable in this demo environment.</p>
+      <div style="display:flex; flex-direction:column; gap:10px;">
+        <button onclick="triggerSimulatedUpgrade()" class="btn btn-primary" style="padding:12px; border-radius:8px; background:var(--primary); color:white; border:none; font-weight:600; cursor:pointer;">Simulate Upgrade</button>
+        <button onclick="closeDemoPaymentsModal()" class="btn" style="padding:12px; border-radius:8px; background:transparent; color:var(--text-secondary); border:1px solid var(--border-light); font-weight:600; cursor:pointer;">Continue Demo</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="cancelModalOverlay" class="modal-overlay" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.7); backdrop-filter:blur(8px); z-index:1200; align-items:center; justify-content:center;">
+    <div class="card-glass" style="max-width:400px; width:90%; padding:2.5rem; text-align:center; position:relative;">
+      <h2 style="font-size:1.8rem; margin-bottom:0.5rem; color:var(--text-primary);">Remove Bill?</h2>
+      <p style="color:var(--text-secondary); margin-bottom:2rem; font-size:0.95rem; line-height:1.5;">This bill has not been saved. Are you sure you want to remove it?</p>
+      <div style="display:flex; flex-direction:column; gap:1rem;">
+        <button onclick="closeCancelModal()" class="btn btn-primary" style="padding:12px; border-radius:8px; background:var(--bg-tertiary); color:var(--text-primary); border:1px solid var(--border-light); font-weight:600; cursor:pointer;">Keep Editing</button>
+        <button onclick="discardCurrentBill()" class="btn" style="padding:12px; border-radius:8px; background:var(--danger, #ef4444); color:white; border:none; font-weight:600; cursor:pointer;">Remove Bill</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="emailModalOverlay" class="modal-overlay" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.7); backdrop-filter:blur(8px); z-index:1200; align-items:center; justify-content:center;">
+    <div class="card-glass" style="max-width:400px; width:90%; padding:2.5rem; text-align:center; position:relative;">
+      <div id="emailModalPrompt">
+        <h2 style="font-size:1.8rem; margin-bottom:0.5rem; color:var(--text-primary);">📧 Add Email Address</h2>
+        <p style="color:var(--text-secondary); margin-bottom:2rem; font-size:0.95rem; line-height:1.5;">Add your email address to receive email bill reminders, due date alerts, and overdue payment notifications.</p>
+        <div style="display:flex; flex-direction:column; gap:1rem;">
+          <button onclick="showEmailForm()" class="btn btn-primary" style="padding:12px; border-radius:8px; background:var(--primary); color:white; border:none; font-weight:600; cursor:pointer;">Add Email Address</button>
+          <button onclick="closeEmailModal()" class="btn" style="padding:12px; border-radius:8px; background:transparent; color:var(--text-secondary); border:1px solid var(--border-light); font-weight:600; cursor:pointer;">Remind Me Later</button>
+        </div>
+      </div>
+      
+      <div id="emailModalForm" style="display:none; text-align:left;">
+        <h3 style="font-size:1.4rem; margin-bottom:1.5rem; color:var(--text-primary);">Enter Email Details</h3>
+        <form id="saveEmailForm" onsubmit="saveEmailAddress(event)">
+          <div style="margin-bottom:1.5rem;">
+            <label style="display:block; font-size:0.8rem; font-weight:600; margin-bottom:0.4rem;">Email Address</label>
+            <input type="email" id="reminderEmail" required placeholder="user@example.com" style="width:100%; padding:10px; border:1px solid var(--border-light); border-radius:6px; background:var(--bg-primary); color:var(--text-primary);">
+          </div>
+          <div style="display:flex; gap:12px;">
+            <button type="button" onclick="closeEmailModal()" style="flex:1; padding:12px; border-radius:8px; background:transparent; color:var(--text-secondary); border:1px solid var(--border-light); font-weight:600; cursor:pointer;">Cancel</button>
+            <button type="submit" class="btn btn-primary" style="flex:1; padding:12px; border-radius:8px; background:var(--primary); color:white; border:none; font-weight:600; cursor:pointer;">Save Email</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" style="position:fixed; bottom:20px; right:20px; padding:15px 20px; background:var(--bg-secondary); border-left:4px solid var(--primary); border-radius:8px; box-shadow:var(--shadow-lg); display:flex; align-items:center; gap:10px; transform:translateY(100px); opacity:0; transition:all 0.3s ease; z-index:9999;">
+    <span id="toastIcon">ℹ️</span>
+    <span id="toastMessage" style="font-weight:500; font-size:0.9rem;"></span>
+  </div>
+
+  <style>
+    .modal-overlay.open { display: flex !important; opacity: 1 !important; pointer-events: auto !important; }
+    #toast.show { transform: translateY(0) !important; opacity: 1 !important; }
+  </style>
+
+  <script>
+    if (window.Chart) {
+      Chart.defaults.font.size = 13;
+      Chart.defaults.font.weight = '500';
+      Chart.defaults.color = '#4b5563';
+      if (Chart.defaults.plugins) {
+        Chart.defaults.plugins.legend = Chart.defaults.plugins.legend || {};
+        Chart.defaults.plugins.legend.labels = Chart.defaults.plugins.legend.labels || {};
+        Chart.defaults.plugins.legend.labels.font = { size: 14, weight: '600' };
+        Chart.defaults.plugins.tooltip = Chart.defaults.plugins.tooltip || {};
+        Chart.defaults.plugins.tooltip.bodyFont = { size: 14, weight: '500' };
+        Chart.defaults.plugins.tooltip.titleFont = { size: 14, weight: '700' };
+      }
+    }
+  </script>
+  <script type="module" src="app.js"></script>
+
+  <!-- Service Worker Registration -->
+  <script>
+  if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.serviceWorker.register('/sw.js').then(reg=>{reg.update();reg.addEventListener('updatefound',()=>{const w=reg.installing;if(w)w.addEventListener('statechange',()=>{if(w.state==='installed'&&navigator.serviceWorker.controller)w.postMessage({type:'SKIP_WAITING'});});});}).catch(console.warn);let r=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!r){r=true;location.reload();}});});}
+  </script>
+</body>
+</html>
